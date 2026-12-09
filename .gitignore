@@ -1,0 +1,17 @@
+# Maven build output (like build/ in CMake)
+target/
+
+# Secrets: the real file never goes into git; .env.example does
+.env
+
+# Logs and uploaded files
+*.log
+uploads/
+
+# Frontend, later
+node_modules/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
