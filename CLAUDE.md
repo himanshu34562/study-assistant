@@ -67,8 +67,9 @@ Each phase ends with tests, a 3-question quiz (wait for answers) and a merge aft
 
 ## Current status
 Phase 0 in progress on branch `phase-0-setup`. Done: SDKMAN, Java 21, Maven, VS Code with the
-WSL and Java extensions, Docker check, repo skeleton. Next: `.gitignore`, then `backend/pom.xml`,
-then the three warmups. Update this section at the end of each piece.
+WSL and Java extensions, Docker check, repo skeleton, `.gitignore`, docs committed (`b6e9133`).
+Next: `backend/pom.xml` (plain Java 21 + JUnit 5), then the three warmups. Update this section at
+the end of each piece.
 
 ## Commands
 - Build and test: `cd backend && mvn verify`
