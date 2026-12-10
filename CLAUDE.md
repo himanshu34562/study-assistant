@@ -68,8 +68,16 @@ Each phase ends with tests, a 3-question quiz (wait for answers) and a merge aft
 ## Current status
 Phase 0 in progress on branch `phase-0-setup`. Done: SDKMAN, Java 21, Maven, VS Code with the
 WSL and Java extensions, Docker check, repo skeleton, `.gitignore`, docs committed (`b6e9133`).
-Next: `backend/pom.xml` (plain Java 21 + JUnit 5), then the three warmups. Update this section at
-the end of each piece.
+Piece 1 done: `backend/pom.xml` (plain Java 21, no Spring) with versions
+matching Spring Boot 4.1.2: JUnit 6.0.3 via `junit-bom` (JUnit 6 = same Jupiter API as 5),
+maven-compiler-plugin 3.15.0, maven-surefire-plugin 3.5.6; `SmokeTest` passes with `mvn verify`.
+Warmup 1 done and committed (character-based chunking): `Chunk` record (offsets are half-open
+[start, end), compact constructor enforces text.length() == end - start); `TextChunker`
+(size, overlap; step = size - overlap; stops once a chunk reaches the end so there is no
+pure-overlap tail chunk; returns `List.copyOf`); `TextChunkerTest` (7 tests). `mvn verify`:
+8 tests, all green.
+Next: warmup 2, `EmbeddingProvider` interface + `FakeEmbedder` + in-memory cosine top-k.
+Claude updates this section at the end of each piece (the person asked for this).
 
 ## Commands
 - Build and test: `cd backend && mvn verify`

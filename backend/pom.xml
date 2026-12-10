@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The xmlns/schemaLocation lines let editors validate this file; copy them as-is. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <!-- Version of the POM format itself (not our project). Always 4.0.0 for Maven 3. -->
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Coordinates: our project's unique address, group:artifact:version. -->
+    <groupId>io.github.himanshu34562</groupId>
+    <artifactId>study-backend</artifactId>
+    <version>0.1.0-SNAPSHOT</version>  <!-- SNAPSHOT = work in progress -->
+    <packaging>jar</packaging>          <!-- 'package' phase produces a .jar -->
+    <name>study-backend</name>
+
+    <properties>
+        <!-- Passes 'javac release 21': Java 21 bytecode AND only the Java 21 API. -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <!-- Read source files as UTF-8 on every machine, not the OS default. -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Our own variables, used below as ${...}. Same versions Spring Boot 4.1.2 manages. -->
+        <junit.version>6.0.3</junit.version>
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+    </properties>
+
+    <!-- dependencyManagement only SETS versions; it adds nothing to the build by itself. -->
+    <dependencyManagement>
+        <dependencies>
+            <!-- BOM = "bill of materials": one version that pins all JUnit modules
+                 so they always match each other. -->
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- dependencies actually ADDS libraries. No <version> here: the BOM supplies it. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <!-- test scope: on the classpath only for src/test, never shipped in the jar. -->
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Pin the plugin versions so the build is the same on every machine. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven-compiler-plugin.version}</version>
+            </plugin>
+            <!-- Surefire runs tests in the 'test' phase; it finds JUnit by itself. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
