@@ -88,10 +88,12 @@ words like "the" count as much as rare ones, and character chunks split words.
 2d done (test files written by Claude at the person's request): `FakeEmbedderTest` (7),
 `InMemoryVectorStoreTest` (9, with hand-written test doubles). `mvn verify`: 24 tests, all green.
 Warmup 2 committed.
-Warmup 3 in progress: 3a `AskNotes` done, not yet committed (thin `main` for args, file, printing
-and exit codes 0/1/2; logic in package-private `findPassages(notes, question, k)`: chunk 300/60,
-FakeEmbedder, top 3, drop score 0). Sample input lives outside the repo at `~/notes.txt`.
-Next: 3b `AskNotesTest`, then commit warmup 3, then hello-world Spring Boot + Compose.
+Warmup 3 done and committed: `AskNotes` (thin `main` for args, file, printing and exit codes
+0/1/2; logic in package-private `findPassages(notes, question, k)`: chunk 300/60, FakeEmbedder,
+top 3, drop score 0) and `AskNotesTest` (5, written by Claude at the person's request). Sample
+input lives outside the repo at `~/notes.txt`. `mvn verify`: 29 tests, all green.
+Next: last Phase 0 part, hello-world Spring Boot app with `/health` + Postgres/pgvector in Compose;
+then Phase 0 wrap-up (tests, 3-question quiz, merge after approval).
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
 Claude updates this section at the end of each piece (the person asked for this).
