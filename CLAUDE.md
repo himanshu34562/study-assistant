@@ -76,7 +76,24 @@ Warmup 1 done and committed (character-based chunking): `Chunk` record (offsets 
 (size, overlap; step = size - overlap; stops once a chunk reaches the end so there is no
 pure-overlap tail chunk; returns `List.copyOf`); `TextChunkerTest` (7 tests). `mvn verify`:
 8 tests, all green.
-Next: warmup 2, `EmbeddingProvider` interface + `FakeEmbedder` + in-memory cosine top-k.
+Warmup 2 in progress (pieces: 2a `EmbeddingProvider` interface, 2b `FakeEmbedder`, 2c in-memory
+cosine top-k, 2d tests). 2a done: `EmbeddingProvider` with `embed(List<String>)` returning
+`List<float[]>`, `dimensions()`, `modelName()` and a default `embedOne` (DESIGN.md updated).
+2b done: `FakeEmbedder` (hashing trick: each lowercase word bumps slot floorMod(hashCode, dims),
+then L2-normalized, so cosine = dot product; text with no words gives the zero vector;
+modelName "fake-hash-768"). 2c done: `InMemoryVectorStore` (embedder injected via constructor;
+`addAll` embeds in one batch; `search(query, k)` = full cosine on every entry, sort, limit k;
+zero vector scores 0; nested `Hit`/`Entry` records). Known fake weakness seen in jshell: common
+words like "the" count as much as rare ones, and character chunks split words.
+2d done (test files written by Claude at the person's request): `FakeEmbedderTest` (7),
+`InMemoryVectorStoreTest` (9, with hand-written test doubles). `mvn verify`: 24 tests, all green.
+Warmup 2 committed.
+Warmup 3 in progress: 3a `AskNotes` done, not yet committed (thin `main` for args, file, printing
+and exit codes 0/1/2; logic in package-private `findPassages(notes, question, k)`: chunk 300/60,
+FakeEmbedder, top 3, drop score 0). Sample input lives outside the repo at `~/notes.txt`.
+Next: 3b `AskNotesTest`, then commit warmup 3, then hello-world Spring Boot + Compose.
+Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
+`TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
 Claude updates this section at the end of each piece (the person asked for this).
 
 ## Commands
