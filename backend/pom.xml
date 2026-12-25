@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Inherit Spring Boot's build setup: managed versions for Spring, Tomcat, Jackson,
+         JUnit and the Maven plugins, plus defaults like UTF-8 and -parameters. -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.4</version>  <!-- newest 4.1.x patch; CLAUDE.md fixes us on 4.1.x -->
+        <relativePath/>           <!-- empty: fetch the parent from Maven Central -->
+    </parent>
+
+    <groupId>io.github.himanshu34562</groupId>
+    <artifactId>study-backend</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    <name>study-backend</name>
+
+    <properties>
+        <!-- The parent turns this into maven.compiler.release (its default is 17). -->
+        <java.version>21</java.version>
+    </properties>
+
+    <!-- No <version> on these: the parent manages them. -->
+    <dependencies>
+        <!-- Spring MVC + embedded Tomcat + Jackson (JSON). Boot 4 name; the old
+             spring-boot-starter-web is deprecated. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <!-- JUnit 6, AssertJ, Mockito and Spring's web test support. Replaces our
+             own junit-jupiter dependency. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+                <!-- JDBC support: HikariCP connection pool + JdbcTemplate. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <!-- PostgreSQL JDBC driver. runtime scope: needed to run, never imported in our code. -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <!-- @ServiceConnection: points the app at a test container automatically. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Throwaway Postgres containers for tests (Testcontainers 2.x module name). -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <!-- Builds the runnable "fat jar" (our classes + all libraries) at the
+                 'package' phase, and adds 'mvn spring-boot:run'. Version from the parent. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

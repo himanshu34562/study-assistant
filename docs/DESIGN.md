@@ -53,7 +53,7 @@ All AI calls go through two interfaces we write ourselves, with Gemini as the ma
 
 | Interface | Main | Fallback | Test double |
 | --- | --- | --- | --- |
-| embedding: `List<float[]> embed(List<String> texts)` | Gemini embedding model, output size set to 768 | Ollama `nomic-embed-text` (768) | `FakeEmbedder`: deterministic vectors from a hash, no network |
+| embedding: `List<float[]> embed(List<String> texts)`, plus `int dimensions()`, `String modelName()` (stored as `embedding_model`) and a default `embedOne(String)` (added Dec 12, 2026) | Gemini embedding model, output size set to 768 | Ollama `nomic-embed-text` (768) | `FakeEmbedder`: deterministic vectors from a hash, no network |
 | chat: `ChatResult chat(List<Message> messages, List<ToolSpec> tools)` | Gemini Flash (free tier) | none, by your rule: no local chat model | `FakeChat`: canned answers and tool calls |
 
 How we build it:
@@ -119,6 +119,15 @@ Where this differs from your standard `src/ include/ tests/` layout, and why:
 - Java has no headers, so there is no `include/`. Interfaces play that role and sit next to the code.
 - Maven expects tests in `src/test/java`, not a top-level `tests/`. Fighting the convention costs config and confuses every Java reader, so we follow it.
 - Schema changes are Flyway SQL files, versioned in git like code, so the database can be rebuilt from scratch at any commit.
+
+Warmup code moves into the modules in Phase 2 (decided Dec 10, 2026). All Phase 0 code stays in `warmup/`. In Phase 2 we `git mv` it, with the existing tests guarding the move:
+
+| Warmup code | Phase 2 home |
+| --- | --- |
+| `Chunk`, `TextChunker` | `ingestion` (gains page or slide numbers for citations) |
+| `EmbeddingProvider`, `FakeEmbedder` | `common` |
+| in-memory cosine top-k | kept as a test reference to check pgvector results |
+| warmup 3 `main` | stays as a demo in `warmup`, or is deleted |
 
 Git: one branch per phase (`phase-0-setup`, `phase-1-auth-upload`, ...), small commits with clear messages, merge after your approval, push only when you say so. GitHub Actions CI (build + tests) arrives in Phase 1.
 
