@@ -92,8 +92,24 @@ Warmup 3 done and committed: `AskNotes` (thin `main` for args, file, printing an
 0/1/2; logic in package-private `findPassages(notes, question, k)`: chunk 300/60, FakeEmbedder,
 top 3, drop score 0) and `AskNotesTest` (5, written by Claude at the person's request). Sample
 input lives outside the repo at `~/notes.txt`. `mvn verify`: 29 tests, all green.
-Next: last Phase 0 part, hello-world Spring Boot app with `/health` + Postgres/pgvector in Compose;
-then Phase 0 wrap-up (tests, 3-question quiz, merge after approval).
+Spring Boot part in progress. 4a done, not yet committed: `pom.xml` now inherits
+`spring-boot-starter-parent` 4.1.4 (newest 4.1.x; 4.2.1 exists but CLAUDE.md fixes 4.1.x),
+`java.version` 21, starters `spring-boot-starter-webmvc` (Boot 4 name; `-web` is deprecated) and
+`spring-boot-starter-webmvc-test`; own plugin pins and JUnit BOM removed (parent manages the same
+versions: compiler 3.15.0, surefire 3.5.6, JUnit 6.0.3). 29 tests green. Boot 4 uses Jackson 3
+(`tools.jackson` package). 4b done, not yet committed: `spring-boot-maven-plugin` (fat jar,
+about 20 MB) and `StudyApplication` in the root package (component scan covers all modules).
+Single measured run on this laptop (not a benchmark): started in about 3.4 s, about 158 MB RSS idle
+with -Xmx256m. 4c done, not yet committed: `common/HealthController` (GET /health -> 200
+{"status":"UP"}, record DTO) + tests by Claude: `HealthControllerTest` (@WebMvcTest slice with
+MockMvcTester, 2) and `StudyApplicationTest` (@SpringBootTest full context, 1). 32 tests green.
+Known: Mockito's dynamic-agent warning in tests (harmless; fix in Phase 1 via a surefire argLine).
+4d done: `compose.yaml` at repo root (pgvector/pgvector:0.8.7-pg18 = Postgres 18.7 + pgvector
+0.8.7; db/user `study`, password from env/.env with dev-only default; port bound to 127.0.0.1;
+named volume `pgdata` mounted at /var/lib/postgresql (Postgres 18 layout); shared_buffers 64MB;
+mem_limit 256m; pg_isready healthcheck). Idle reading on this laptop: about 42 MiB.
+4a-4d committed together. Next: 4e app connects to Postgres (needs a test decision:
+Testcontainers now vs Phase 1); then Phase 0 wrap-up (quiz, merge after approval).
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
 Claude updates this section at the end of each piece (the person asked for this).
@@ -101,4 +117,7 @@ Claude updates this section at the end of each piece (the person asked for this)
 ## Commands
 - Build and test: `cd backend && mvn verify`
 - Check tools: `java -version`, `mvn -v`, `docker compose version`
-- Start local services (once `compose.yaml` exists): `docker compose up -d`
+- Start local services (repo root): `docker compose up -d --wait`; status: `docker compose ps`;
+  stop: `docker compose down` (never `down -v` unless you mean to delete the database volume)
+- Run the app: `cd backend && java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`;
+  check: `curl -i http://localhost:8080/health`

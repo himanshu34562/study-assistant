@@ -1,0 +1,31 @@
+# Local services for development. Start: docker compose up -d --wait   Stop: docker compose down
+name: study-assistant
+
+services:
+  postgres:
+    # Postgres 18 with the pgvector extension built in. Both versions pinned (never "latest").
+    image: pgvector/pgvector:0.8.7-pg18
+    environment:
+      POSTGRES_DB: study
+      POSTGRES_USER: study
+      # From the environment or a git-ignored .env file; the default is for local dev only.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-study-dev-only}
+    ports:
+      # host:container. 127.0.0.1 = reachable only from this machine, not the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Named volume: data survives 'docker compose down'. Postgres 18 images expect the
+      # parent folder /var/lib/postgresql (data lives in /var/lib/postgresql/18/docker).
+      - pgdata:/var/lib/postgresql
+    # Smaller main cache to fit WSL's memory (see docs/DESIGN.md, Memory budget).
+    command: ["postgres", "-c", "shared_buffers=64MB"]
+    mem_limit: 256m
+    healthcheck:
+      # "Ready for connections?" every 5 s; 'up --wait' blocks until this passes.
+      test: ["CMD-SHELL", "pg_isready -U study -d study"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
