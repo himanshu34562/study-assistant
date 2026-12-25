@@ -4,8 +4,11 @@
 
 The file above is the standing rule set for every session. The short version: **the person types
 all the code, you teach.** Do not create or edit files unless they ask. After they say "typed",
-you may edit their files to add comments only. Explain first, give one small piece, name the
-file, give the build/run command and the expected output, then wait.
+you may edit their files to add comments and to fix real bugs (report each fix; no other logic
+changes). Explain first, give one small piece, name the file, give the build/run command and the
+expected output, then wait. Each piece also lists its new terms by source (language, standard
+library, third-party library, ours; see WORKING_STYLE.md rule 9), and they go into
+`docs/GLOSSARY.md`.
 
 ## What this project is
 An AI study assistant. The user uploads class PDFs and PPTs, chats with them (RAG with source
@@ -34,6 +37,22 @@ code and the design disagree, say so and ask which one wins.
 - The person knows no Java and almost no frontend: explain Java idioms, not just syntax. Compare
   with C++ where it helps (they know C++).
 
+## Term sources in this stack (for WORKING_STYLE.md rule 9)
+- Language: Java 21 keywords and syntax (class, record, static, ->, ::, @, """).
+- Standard library: java.* and javax.*. java.lang is imported automatically, so String, Math,
+  System, Override and the common exceptions have no import line; that is the clue.
+- Third-party: the import prefix names the library: org.springframework (Spring, Spring Boot),
+  org.junit (JUnit), org.assertj (AssertJ), org.mockito (Mockito), org.testcontainers,
+  tools.jackson (Jackson 3). Some run with no import in our code (HikariCP, Tomcat, the
+  PostgreSQL driver): name them when they matter.
+- Ours: everything under io.github.himanshu34562.study, plus our method, field and constant names.
+  Catches: test classes must end in Test (surefire); record component names become JSON keys;
+  StudyApplication's package can't move (component scanning); main's name and signature are Java's.
+- Non-Java files: pom.xml (XML; element names from the Maven POM format, property names from
+  Maven, plugins or the Boot parent, values ours); compose.yaml (YAML; keys from the Compose spec,
+  POSTGRES_* from the postgres image, names ours); application.yml (YAML; keys from Spring Boot,
+  hikari.* passed to HikariCP, values ours); SQL (Postgres; vector and <=> from pgvector).
+
 ## Hardware and environment
 - Windows + WSL2 Ubuntu 24.04. WSL sees about 3.8 GiB RAM (laptop is probably 8 GB).
 - Cap JVM heaps (`-Xmx256m`), set `mem_limit` in Compose, run few services at once.
@@ -49,7 +68,7 @@ backend/      one Maven build (pom.xml); src/main/java/io/github/himanshu34562/s
 frontend/     React + TypeScript, from Phase 3
 compose.yaml  postgres+pgvector, redis, later the queue
 scripts/      load tests, re-embed, helpers
-docs/         DESIGN.md, DECISIONS.md, diagrams
+docs/         DESIGN.md, DECISIONS.md, GLOSSARY.md, diagrams
 results/      benchmark output (machine, environment and commit recorded with every result)
 ```
 Maven keeps tests in `src/test/java` (not a top-level `tests/`). Schema changes are Flyway SQL
@@ -108,11 +127,27 @@ Known: Mockito's dynamic-agent warning in tests (harmless; fix in Phase 1 via a 
 0.8.7; db/user `study`, password from env/.env with dev-only default; port bound to 127.0.0.1;
 named volume `pgdata` mounted at /var/lib/postgresql (Postgres 18 layout); shared_buffers 64MB;
 mem_limit 256m; pg_isready healthcheck). Idle reading on this laptop: about 42 MiB.
-4a-4d committed together. Next: 4e app connects to Postgres (needs a test decision:
-Testcontainers now vs Phase 1); then Phase 0 wrap-up (quiz, merge after approval).
+4a-4d committed together (`96dea3c`).
+4e done and committed: the app connects to Postgres. Decided (Dec 25, 2026): Testcontainers now,
+not in Phase 1 (Testcontainers 2.0.5 managed by Boot 4.1.4; modules renamed
+`testcontainers-postgresql`; class `org.testcontainers.postgresql.PostgreSQLContainer`; image
+pgvector/pgvector:0.8.7-pg18 via `@ServiceConnection`; one container per cached Spring test
+context). Pom: JDBC starter, `postgresql` (runtime), `spring-boot-testcontainers`,
+`testcontainers-postgresql`. `application.yml`: datasource to the Compose DB, password placeholder,
+Hikari pool 5, connection-timeout 3 s. `HealthController` takes `JdbcTemplate` by constructor
+injection; GET /health = 200 UP/UP on `SELECT 1`, else 503 DOWN/DOWN (catches only
+DataAccessException). Tests: `TestcontainersConfiguration`; `StudyApplicationTest` (3: context,
+pgvector `<=>` through the app's pool, health UP on the real DB); `HealthControllerTest` (3, @WebMvcTest
+with @MockitoBean JdbcTemplate: UP, 503, 404). `mvn verify`: 35 tests green. Checked by hand:
+200 with Compose up, 503 after `docker compose stop postgres`, 200 again after `start`.
+Since Dec 25, 2026 the person also types/pastes the test files (Claude gives the code).
+Phase 0 code is complete. Next: Phase 0 wrap-up: final `mvn verify`, 3-question quiz (wait for
+answers), then merge `phase-0-setup` into `main` after the person approves (never push unasked).
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
-Claude updates this section at the end of each piece (the person asked for this).
+Glossary habit added Dec 25, 2026 (WORKING_STYLE.md rule 9); docs/GLOSSARY.md covers all terms
+up to 4e-2 (all of Phase 0). "Comments only" rule synced with the Dec 10 permission to fix real bugs.
+Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
 - Build and test: `cd backend && mvn verify`

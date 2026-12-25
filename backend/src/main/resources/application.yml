@@ -1,0 +1,13 @@
+# Spring Boot settings. Any value can be overridden at startup, e.g. --server.port=8081
+spring:
+  application:
+    name: study-backend
+  datasource:
+    # The Compose Postgres (compose.yaml). Tests replace this with a Testcontainers database.
+    url: jdbc:postgresql://localhost:5432/study
+    username: study
+    # Spring placeholder: env var POSTGRES_PASSWORD, else the dev-only default (same as Compose).
+    password: ${POSTGRES_PASSWORD:study-dev-only}
+    hikari:
+      maximum-pool-size: 5     # default 10; each connection costs memory on both sides
+      connection-timeout: 3000 # ms to wait for a connection (default 30000)

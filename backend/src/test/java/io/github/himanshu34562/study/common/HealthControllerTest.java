@@ -1,34 +1,53 @@
 package io.github.himanshu34562.study.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * Slice test: @WebMvcTest starts only the web layer (this controller + Spring MVC), with no
- * Tomcat and no network. MockMvcTester sends fake requests through the real DispatcherServlet
- * and checks the responses with AssertJ, so it is fast and tests exactly the routing and JSON.
- * (Boot 4 moved @WebMvcTest to the org.springframework.boot.webmvc.test.autoconfigure package.)
+ * Web slice test: only the web layer (this controller + Spring MVC), no database. The controller
+ * needs a JdbcTemplate, so @MockitoBean supplies a Mockito mock whose answers each test scripts.
+ * That lets us test the 503 path without breaking a real database.
  */
 @WebMvcTest(HealthController.class)
 class HealthControllerTest {
 
-    // Field injection is fine in tests: Spring fills it with the MockMvcTester bean.
     @Autowired
     private MockMvcTester mvc;
 
+    // A mock JdbcTemplate placed in the test context; it is what the controller receives.
+    @MockitoBean
+    private JdbcTemplate jdbc;
+
     @Test
-    void healthReturnsUp() {
+    void healthIsUpWhenDatabaseAnswers() {
+        // Script the mock: the database "answers" SELECT 1 with 1.
+        given(jdbc.queryForObject("SELECT 1", Integer.class)).willReturn(1);
+
         assertThat(mvc.get().uri("/health"))
                 .hasStatus(HttpStatus.OK)
                 .hasContentType(MediaType.APPLICATION_JSON)
-                // Lenient: compares JSON structure and values, ignoring spacing and key order.
-                .bodyJson().isLenientlyEqualTo("{\"status\":\"UP\"}");
+                .bodyJson().isLenientlyEqualTo("{\"status\":\"UP\",\"database\":\"UP\"}");
+    }
+
+    @Test
+    void healthIs503WhenDatabaseFails() {
+        // Script the mock: the database cannot be reached.
+        given(jdbc.queryForObject("SELECT 1", Integer.class))
+                .willThrow(new DataAccessResourceFailureException("connection refused"));
+
+        assertThat(mvc.get().uri("/health"))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson().isLenientlyEqualTo("{\"status\":\"DOWN\",\"database\":\"DOWN\"}");
     }
 
     @Test

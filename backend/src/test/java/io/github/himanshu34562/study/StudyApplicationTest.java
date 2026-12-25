@@ -6,23 +6,49 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import io.github.himanshu34562.study.common.HealthController;
 
 /**
- * Full-context test: @SpringBootTest starts the whole application context, as main() would
- * (without opening a real port). Fails if any bean cannot be created, and checks that component
- * scanning reaches the modules, which catches StudyApplication being moved into a sub-package.
+ * Full-context test against a real Postgres (Testcontainers): starts the whole application
+ * context as main() would, checks that component scanning reaches the modules, and proves the
+ * app's own connection pool reaches Postgres with pgvector installed.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)  // adds the pgvector container bean to this context
 class StudyApplicationTest {
 
     // The application context is Spring's container holding every bean.
     @Autowired
     private ApplicationContext context;
 
+    // The app's own JdbcTemplate, using the same HikariCP pool the real app uses.
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @Test
     void contextStartsAndFindsTheHealthController() {
         assertThat(context.getBean(HealthController.class)).isNotNull();
+    }
+
+    @Test
+    void connectsToPostgresWithPgvector() {
+        jdbc.execute("CREATE EXTENSION IF NOT EXISTS vector");
+
+        // <=> is pgvector's cosine distance (1 - cosine similarity); perpendicular vectors give 1.
+        Double distance = jdbc.queryForObject("SELECT '[1,0]'::vector <=> '[0,1]'::vector", Double.class);
+
+        assertThat(distance).isEqualTo(1.0);
+    }
+
+    
+    @Test
+    void healthReportsDatabaseUp() {
+        // Real controller, real (Testcontainers) database: no mocks in this test.
+        HealthController.Health health = context.getBean(HealthController.class).health().getBody();
+
+        assertThat(health).isEqualTo(new HealthController.Health("UP", "UP"));
     }
 }
