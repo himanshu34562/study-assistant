@@ -71,6 +71,30 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+                        <!-- Sets a property per dependency whose value is the jar's path, e.g.
+                 ${org.mockito:mockito-core:jar}. Runs early in the build (initialize phase). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Surefire runs tests in a forked JVM; argLine is that JVM's command line.
+                 -javaagent: load Mockito's agent at startup (no dynamic self-attach warning).
+                 -Xshare:off: the agent disables class-data sharing anyway; say so up front.
+                 -Xmx256m: cap the test heap like the app's (about 3.8 GiB RAM in WSL). -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off -Xmx256m</argLine>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

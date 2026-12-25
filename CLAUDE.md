@@ -86,7 +86,7 @@ Each phase ends with tests, a 3-question quiz (wait for answers) and a merge aft
 
 ## Current status
 **Phase 0 done** and merged into `main` (merge commit `3efd573`, Dec 25, 2026; `main` was created
-at the first commit `b6e9133` because the repo had started on `phase-0-setup`). No git remote yet.
+at the first commit `b6e9133` because the repo had started on `phase-0-setup`). Remote `origin` = https://github.com/himanshu34562/study-assistant (public, HTTPS; `main` pushed Dec 25, 2026).
 `mvn verify` on `main`: 35 tests, all green. Quiz taken; weak spot to revisit in Phase 1: mock
 (Mockito, scripted answers, no SQL) vs Testcontainers (real throwaway database).
 
@@ -117,8 +117,8 @@ What exists (details in git history and docs/GLOSSARY.md):
 - Single readings on this laptop, not benchmarks: app starts in about 3.5 s; about 158 MB RSS idle
   without JDBC, about 195 MB with it (-Xmx256m); Compose Postgres about 42-49 MiB idle.
 
-Known issues to fix in Phase 1: Mockito's dynamic-agent warning in tests (register Mockito as a
-javaagent via a surefire argLine).
+Phase 1 progress: 1a done (surefire argLine `-javaagent:${org.mockito:mockito-core:jar}
+-Xshare:off -Xmx256m`, path from maven-dependency-plugin `properties`; no Mockito/agent/CDS warnings).
 
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
@@ -126,8 +126,20 @@ Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
 Working habits: the person types all code, including tests (Claude gives the code; since
 Dec 25, 2026); term sources per piece (WORKING_STYLE.md rule 9), docs/GLOSSARY.md covers Phase 0.
 
-Next: Phase 1 (auth + upload) on branch `phase-1-auth-upload`, created from `main`. Start with
-the Phase 1 plan from docs/DESIGN.md and wait for the person's OK.
+Phase 1 decisions (Dec 25, 2026, all the recommended options):
+- D1 data access: `JdbcTemplate` + our own repository classes (no Spring Data, no JPA).
+- D2 JWT: Spring Security's built-in Nimbus support (resource server), HS256 with `JWT_SECRET`
+  from the environment now (`.env.example` lists it, `.env` stays gitignored); RS256 in Phase 6.
+- D3 access token only, 60 min, `sub` = user id; ids are uuid from Postgres `uuidv7()`.
+- D4 uploads saved on disk in `./data/uploads` (gitignored), setting `app.storage.dir`, 25 MB max,
+  PDF/PPT/PPTX only; metadata row in Postgres.
+- D5 GitHub Actions CI now (piece 1k), since the repo is on GitHub.
+- Spring Modulith 2.1.x BOM for the module verification test (piece 1j).
+
+Next: Phase 1 on branch `phase-1-auth-upload`, pieces 1a-1l from the plan (1a housekeeping:
+Mockito javaagent, then 1b Flyway users table, 1c ProblemDetail errors, 1d signup, 1e security
+chain, 1f login + JWT, 1g /me, 1h documents table + upload, 1i list documents, 1j Modulith test,
+1k CI, 1l quiz + merge).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
