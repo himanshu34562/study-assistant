@@ -85,68 +85,49 @@ Phase 0 warmups: (1) `Chunk` record + `TextChunker` with overlap; (2) `Embedding
 Each phase ends with tests, a 3-question quiz (wait for answers) and a merge after approval.
 
 ## Current status
-Phase 0 in progress on branch `phase-0-setup`. Done: SDKMAN, Java 21, Maven, VS Code with the
-WSL and Java extensions, Docker check, repo skeleton, `.gitignore`, docs committed (`b6e9133`).
-Piece 1 done: `backend/pom.xml` (plain Java 21, no Spring) with versions
-matching Spring Boot 4.1.2: JUnit 6.0.3 via `junit-bom` (JUnit 6 = same Jupiter API as 5),
-maven-compiler-plugin 3.15.0, maven-surefire-plugin 3.5.6; `SmokeTest` passes with `mvn verify`.
-Warmup 1 done and committed (character-based chunking): `Chunk` record (offsets are half-open
-[start, end), compact constructor enforces text.length() == end - start); `TextChunker`
-(size, overlap; step = size - overlap; stops once a chunk reaches the end so there is no
-pure-overlap tail chunk; returns `List.copyOf`); `TextChunkerTest` (7 tests). `mvn verify`:
-8 tests, all green.
-Warmup 2 in progress (pieces: 2a `EmbeddingProvider` interface, 2b `FakeEmbedder`, 2c in-memory
-cosine top-k, 2d tests). 2a done: `EmbeddingProvider` with `embed(List<String>)` returning
-`List<float[]>`, `dimensions()`, `modelName()` and a default `embedOne` (DESIGN.md updated).
-2b done: `FakeEmbedder` (hashing trick: each lowercase word bumps slot floorMod(hashCode, dims),
-then L2-normalized, so cosine = dot product; text with no words gives the zero vector;
-modelName "fake-hash-768"). 2c done: `InMemoryVectorStore` (embedder injected via constructor;
-`addAll` embeds in one batch; `search(query, k)` = full cosine on every entry, sort, limit k;
-zero vector scores 0; nested `Hit`/`Entry` records). Known fake weakness seen in jshell: common
-words like "the" count as much as rare ones, and character chunks split words.
-2d done (test files written by Claude at the person's request): `FakeEmbedderTest` (7),
-`InMemoryVectorStoreTest` (9, with hand-written test doubles). `mvn verify`: 24 tests, all green.
-Warmup 2 committed.
-Warmup 3 done and committed: `AskNotes` (thin `main` for args, file, printing and exit codes
-0/1/2; logic in package-private `findPassages(notes, question, k)`: chunk 300/60, FakeEmbedder,
-top 3, drop score 0) and `AskNotesTest` (5, written by Claude at the person's request). Sample
-input lives outside the repo at `~/notes.txt`. `mvn verify`: 29 tests, all green.
-Spring Boot part in progress. 4a done, not yet committed: `pom.xml` now inherits
-`spring-boot-starter-parent` 4.1.4 (newest 4.1.x; 4.2.1 exists but CLAUDE.md fixes 4.1.x),
-`java.version` 21, starters `spring-boot-starter-webmvc` (Boot 4 name; `-web` is deprecated) and
-`spring-boot-starter-webmvc-test`; own plugin pins and JUnit BOM removed (parent manages the same
-versions: compiler 3.15.0, surefire 3.5.6, JUnit 6.0.3). 29 tests green. Boot 4 uses Jackson 3
-(`tools.jackson` package). 4b done, not yet committed: `spring-boot-maven-plugin` (fat jar,
-about 20 MB) and `StudyApplication` in the root package (component scan covers all modules).
-Single measured run on this laptop (not a benchmark): started in about 3.4 s, about 158 MB RSS idle
-with -Xmx256m. 4c done, not yet committed: `common/HealthController` (GET /health -> 200
-{"status":"UP"}, record DTO) + tests by Claude: `HealthControllerTest` (@WebMvcTest slice with
-MockMvcTester, 2) and `StudyApplicationTest` (@SpringBootTest full context, 1). 32 tests green.
-Known: Mockito's dynamic-agent warning in tests (harmless; fix in Phase 1 via a surefire argLine).
-4d done: `compose.yaml` at repo root (pgvector/pgvector:0.8.7-pg18 = Postgres 18.7 + pgvector
-0.8.7; db/user `study`, password from env/.env with dev-only default; port bound to 127.0.0.1;
-named volume `pgdata` mounted at /var/lib/postgresql (Postgres 18 layout); shared_buffers 64MB;
-mem_limit 256m; pg_isready healthcheck). Idle reading on this laptop: about 42 MiB.
-4a-4d committed together (`96dea3c`).
-4e done and committed: the app connects to Postgres. Decided (Dec 25, 2026): Testcontainers now,
-not in Phase 1 (Testcontainers 2.0.5 managed by Boot 4.1.4; modules renamed
-`testcontainers-postgresql`; class `org.testcontainers.postgresql.PostgreSQLContainer`; image
-pgvector/pgvector:0.8.7-pg18 via `@ServiceConnection`; one container per cached Spring test
-context). Pom: JDBC starter, `postgresql` (runtime), `spring-boot-testcontainers`,
-`testcontainers-postgresql`. `application.yml`: datasource to the Compose DB, password placeholder,
-Hikari pool 5, connection-timeout 3 s. `HealthController` takes `JdbcTemplate` by constructor
-injection; GET /health = 200 UP/UP on `SELECT 1`, else 503 DOWN/DOWN (catches only
-DataAccessException). Tests: `TestcontainersConfiguration`; `StudyApplicationTest` (3: context,
-pgvector `<=>` through the app's pool, health UP on the real DB); `HealthControllerTest` (3, @WebMvcTest
-with @MockitoBean JdbcTemplate: UP, 503, 404). `mvn verify`: 35 tests green. Checked by hand:
-200 with Compose up, 503 after `docker compose stop postgres`, 200 again after `start`.
-Since Dec 25, 2026 the person also types/pastes the test files (Claude gives the code).
-Phase 0 code is complete. Next: Phase 0 wrap-up: final `mvn verify`, 3-question quiz (wait for
-answers), then merge `phase-0-setup` into `main` after the person approves (never push unasked).
+**Phase 0 done** and merged into `main` (merge commit `3efd573`, Dec 25, 2026; `main` was created
+at the first commit `b6e9133` because the repo had started on `phase-0-setup`). No git remote yet.
+`mvn verify` on `main`: 35 tests, all green. Quiz taken; weak spot to revisit in Phase 1: mock
+(Mockito, scripted answers, no SQL) vs Testcontainers (real throwaway database).
+
+What exists (details in git history and docs/GLOSSARY.md):
+- Build: `backend/pom.xml` inherits `spring-boot-starter-parent` 4.1.4 (newest 4.1.x; 4.2.1 exists
+  but we stay on 4.1.x), Java 21. Managed versions: JUnit 6.0.3, compiler 3.15.0, surefire 3.5.6,
+  Spring Framework 7.0.12, Tomcat 11.0.30, Jackson 3 (`tools.jackson`), PostgreSQL driver 42.7.15,
+  Testcontainers 2.0.5 (modules `testcontainers-*`, class `org.testcontainers.postgresql.PostgreSQLContainer`).
+  Starters: `-webmvc` (Boot 4 name; `-web` is deprecated), `-webmvc-test`, `-jdbc`,
+  `spring-boot-testcontainers`. `spring-boot-maven-plugin` builds a fat jar (about 23 MB).
+- `warmup` (plain Java): `Chunk` record (half-open [start, end), validated), `TextChunker`
+  (character chunks with overlap), `EmbeddingProvider` (`embed`, `dimensions`, `modelName`, default
+  `embedOne`), `FakeEmbedder` (hashing trick, L2-normalized, "fake-hash-768"), `InMemoryVectorStore`
+  (injected embedder, one batch per `addAll`, full-cosine top-k), `AskNotes` (thin `main`, logic in
+  `findPassages`). Known fake weaknesses: common words count as much as rare ones; character
+  chunks split words; rare hash collisions. Sample input `~/notes.txt` is outside the repo.
+- App: `StudyApplication` in the root package (scanning covers all modules);
+  `common/HealthController`: GET /health = 200 {"status":"UP","database":"UP"} on `SELECT 1`,
+  else 503 DOWN/DOWN (JdbcTemplate by constructor injection; catches only DataAccessException).
+  `application.yml`: datasource to the Compose DB, password `${POSTGRES_PASSWORD:study-dev-only}`,
+  Hikari pool 5, connection-timeout 3 s.
+- `compose.yaml`: pgvector/pgvector:0.8.7-pg18 (Postgres 18.7 + pgvector 0.8.7), db/user `study`,
+  127.0.0.1:5432, named volume `pgdata` at /var/lib/postgresql (Postgres 18 layout),
+  shared_buffers 64MB, mem_limit 256m, pg_isready healthcheck.
+- Tests (35): warmup unit tests; `HealthControllerTest` (@WebMvcTest + @MockitoBean JdbcTemplate);
+  `StudyApplicationTest` (@SpringBootTest + `TestcontainersConfiguration`, @ServiceConnection,
+  one container per cached context).
+- Single readings on this laptop, not benchmarks: app starts in about 3.5 s; about 158 MB RSS idle
+  without JDBC, about 195 MB with it (-Xmx256m); Compose Postgres about 42-49 MiB idle.
+
+Known issues to fix in Phase 1: Mockito's dynamic-agent warning in tests (register Mockito as a
+javaagent via a surefire argLine).
+
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
-Glossary habit added Dec 25, 2026 (WORKING_STYLE.md rule 9); docs/GLOSSARY.md covers all terms
-up to 4e-2 (all of Phase 0). "Comments only" rule synced with the Dec 10 permission to fix real bugs.
+Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
+Working habits: the person types all code, including tests (Claude gives the code; since
+Dec 25, 2026); term sources per piece (WORKING_STYLE.md rule 9), docs/GLOSSARY.md covers Phase 0.
+
+Next: Phase 1 (auth + upload) on branch `phase-1-auth-upload`, created from `main`. Start with
+the Phase 1 plan from docs/DESIGN.md and wait for the person's OK.
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
