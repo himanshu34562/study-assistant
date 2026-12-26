@@ -11,3 +11,6 @@ spring:
     hikari:
       maximum-pool-size: 5     # default 10; each connection costs memory on both sides
       connection-timeout: 3000 # ms to wait for a connection (default 30000)
+  mvc:
+    problemdetails:
+      enabled: true   # Spring MVC errors (404, 405, 400...) use RFC 9457 JSON, not an empty body

@@ -50,8 +50,21 @@ class HealthControllerTest {
                 .bodyJson().isLenientlyEqualTo("{\"status\":\"DOWN\",\"database\":\"DOWN\"}");
     }
 
+        @Test
+    void wrongMethodIs405ProblemDetail() {
+        // /health only accepts GET; Spring answers 405 in the standard error shape.
+        assertThat(mvc.post().uri("/health"))
+                .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().isLenientlyEqualTo("{\"status\":405,\"title\":\"Method Not Allowed\"}");
+    }
+
     @Test
-    void unknownPathIs404() {
-        assertThat(mvc.get().uri("/nope")).hasStatus(HttpStatus.NOT_FOUND);
+    void unknownPathIs404ProblemDetail() {
+        // Lenient: checks only these fields; "detail" wording is Spring's and may change.
+        assertThat(mvc.get().uri("/nope"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().isLenientlyEqualTo("{\"status\":404,\"title\":\"Not Found\",\"instance\":\"/nope\"}");
     }
 }
