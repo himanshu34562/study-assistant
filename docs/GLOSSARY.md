@@ -26,6 +26,7 @@ end of each piece. "First seen" names the file where we met it.
 | arrays `float[]`, `{1, 0}`, `new float[n]` | fixed-size, zero-filled sequences | EmbeddingProvider |
 | generics `List<Chunk>`, diamond `<>` | type parameters; the compiler infers them | TextChunker |
 | `@` annotation syntax | attaches metadata that a tool or framework reads | SmokeTest |
+| package-private (no access keyword) | visible only inside the same package; Spring can still create such beans | UserRepository (1d-1) |
 | lambda `x -> ...`, method reference `Chunk::text` | small inline functions | TextChunkerTest, InMemoryVectorStore |
 | nested type, anonymous class `new I() {...}` | type inside a type; one-off implementation | InMemoryVectorStore, its test |
 | text block `"""` | multi-line string literal | AskNotesTest |
@@ -54,12 +55,19 @@ end of each piece. "First seen" names the file where we met it.
 | `Path.of`, `Files.readString`, `NoSuchFileException`, `MalformedInputException` | java.nio.file, java.nio.charset | file paths and reading | AskNotes |
 | `IOException` | java.io | checked I/O error | AskNotes |
 | `Integer`, `Double` | java.lang | object versions of `int` / `double`; can be `null` | HealthController, StudyApplicationTest |
+| `UUID`, `.version()` | java.util | 128-bit id type; `.version()` is 7 for uuidv7 | StudyApplicationTest (1b) |
+| `Optional` (`.isEmpty()`), `.stream().findFirst()` | java.util, java.util.stream | maybe-a-value (like std::optional); first element if any | UserRepository (1d-1) |
+| `String.strip()`, `UUID.randomUUID()` | java.lang, java.util | trim whitespace (Unicode-aware); random v4 UUID | SignupService, SignupServiceTest (1d-2) |
+| `RuntimeException`, `super(message, cause)` | java.lang | base for our unchecked exceptions; keep the original error as the cause | EmailTakenException (1d-2) |
+| `Instant`, `OffsetDateTime`, `.toInstant()` | java.time | exact UTC moment; date-time with offset (how timestamptz arrives) | UserRepository (1d-1) |
+| `ResultSet` (`getObject(col, Type.class)`, `getString(col)`) | java.sql (JDBC) | cursor over result rows; read a column of the current row | UserRepository (1d-1) |
 
 ## 3. Third-party libraries (the import prefix tells you which)
 | Term | Library (prefix) | Job | First seen |
 |---|---|---|---|
 | `@Test`, `assertEquals`, `assertTrue`, `assertFalse`, `assertThrows`, `assertArrayEquals` | JUnit 6 (org.junit.jupiter) | mark tests; check results | SmokeTest |
 | `assertThat(...)` | AssertJ (org.assertj) | readable chained assertions | HealthControllerTest |
+| `assertThatThrownBy(() -> ...)` | AssertJ (org.assertj) | run the lambda, check it threw | StudyApplicationTest (1b) |
 | `SpringApplication.run`, `@SpringBootApplication` | Spring Boot (org.springframework.boot) | start the app; config + scan + auto-config | StudyApplication |
 | `@SpringBootTest`, `@WebMvcTest`, `@TestConfiguration`, `@ServiceConnection` | Spring Boot test | full-context test; web slice; test-only beans; point app at a container | tests |
 | `@RestController`, `@GetMapping` | Spring Framework (org.springframework.web) | controller bean; route GET path | HealthController |
@@ -67,7 +75,19 @@ end of each piece. "First seen" names the file where we met it.
 | `JdbcTemplate` (`execute`, `queryForObject`) | Spring Framework (org.springframework.jdbc) | run SQL | StudyApplicationTest |
 | `MockMvcTester`, `HttpStatus`, `MediaType` | Spring Framework (test, http) | fake HTTP requests; status and content types | HealthControllerTest |
 | `ResponseEntity` (`ok`, `status(...).body(...)`, `getBody`), `HttpStatus.SERVICE_UNAVAILABLE` | Spring Framework (org.springframework.http) | response body + chosen status code (503) | HealthController |
+| `MediaType.APPLICATION_PROBLEM_JSON`, `HttpStatus.METHOD_NOT_ALLOWED`, `mvc.post()` | Spring Framework (http, test) | RFC 9457 error content type; 405; fake POST | HealthControllerTest (1c) |
 | `DataAccessException`, `DataAccessResourceFailureException` | Spring Framework (org.springframework.dao) | unchecked, database-neutral DB errors; "can't reach the DB" | HealthController, its test |
+| `DuplicateKeyException` | Spring Framework (org.springframework.dao) | unique-key violation (Postgres SQLSTATE 23505), a DataAccessException | StudyApplicationTest (1b) |
+| `@Transactional` | Spring Framework (org.springframework.transaction) | in a test: run in a transaction, roll back at the end | StudyApplicationTest (1b) |
+| `JdbcTemplate.update(sql, args...)`, `queryForObject(sql, Type.class, args...)`, `?` placeholders | Spring Framework + JDBC | INSERT/UPDATE with safely bound values (no SQL injection) | StudyApplicationTest (1b) |
+| `@Repository`, `RowMapper<T>`, `jdbc.query(sql, mapper, args...)`, `queryForObject(sql, mapper, args...)` | Spring Framework (stereotype, jdbc.core) | DB bean; row -> object function; SELECT to List; exactly one row | UserRepository (1d-1) |
+| `PasswordEncoder` (`encode`, `matches`), `BCryptPasswordEncoder(strength)` | Spring Security crypto (org.springframework.security.crypto) | hash a password (salted, slow on purpose; max 72 bytes); check a guess | PasswordConfig, SignupService (1d-2) |
+| `@Configuration(proxyBeanMethods = false)`, `@Service` | Spring Framework (context.annotation, stereotype) | class of @Bean methods; business-rules bean | PasswordConfig, SignupService (1d-2) |
+| `@ExtendWith(MockitoExtension.class)`, `@Mock`, `@BeforeEach` | JUnit + Mockito (org.mockito.junit.jupiter) | Mockito fills @Mock fields (strict stubs: unused stubbing fails); run before each test | SignupServiceTest (1d-2) |
+| `willAnswer(call -> ...)`, `call.getArgument(i)`, `anyString()`, `eq(x)`, `then(mock).should().m(...)` | Mockito (BDDMockito, ArgumentMatchers) | answer from the real arguments; match arguments (all-or-nothing); verify a call | SignupServiceTest (1d-2) |
+| `hasMessageContaining`, `hasCauseInstanceOf` | AssertJ | check an exception's message and cause | SignupServiceTest (1d-2) |
+| `assertThat(optional).contains(x)` / `.isEmpty()` | AssertJ | check an Optional's content | UserRepositoryTest (1d-1) |
+| Flyway (no import: runs at startup via spring-boot-starter-flyway) | Flyway (org.flywaydb) | apply db/migration/V*.sql in order, once each; history in flyway_schema_history | 1b |
 | `@MockitoBean` | Spring Framework test (org.springframework.test.context.bean.override.mockito) | replace a bean with a Mockito mock in a test context | HealthControllerTest |
 | `given(...).willReturn(...)` / `.willThrow(...)` | Mockito (org.mockito.BDDMockito) | script what a mock answers | HealthControllerTest |
 | constructor injection (no annotation, one constructor) | Spring Framework (behaviour, no import) | Spring passes beans into the constructor by type | HealthController |
@@ -77,10 +97,10 @@ end of each piece. "First seen" names the file where we met it.
 ## 4. Ours (names we chose; renameable unless noted)
 | Kind | Names | Catch |
 |---|---|---|
-| packages | io.github.himanshu34562.study, .warmup, .common | root package must hold StudyApplication (scanning) |
-| types | Chunk, TextChunker, EmbeddingProvider, FakeEmbedder, InMemoryVectorStore (Hit, Entry), AskNotes, StudyApplication, HealthController (Health), TestcontainersConfiguration | test classes must end in Test (surefire) |
-| methods | chunk, embed, embedOne, dimensions, modelName, addAll, search, size, cosine, findPassages, embedText, normalize, health, databaseIsUp, length, postgres | record components define getter names; `postgres` is also the bean's name |
-| constants | DEFAULT_DIMENSIONS, CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, ALPHABET, TOLERANCE, PGVECTOR | none |
+| packages | io.github.himanshu34562.study, .warmup, .common, .auth | root package must hold StudyApplication (scanning) |
+| types | Chunk, TextChunker, EmbeddingProvider, FakeEmbedder, InMemoryVectorStore (Hit, Entry), AskNotes, StudyApplication, HealthController (Health), TestcontainersConfiguration, User, UserRepository, PasswordConfig, EmailTakenException, SignupService | test classes must end in Test (surefire) |
+| methods | chunk, embed, embedOne, dimensions, modelName, addAll, search, size, cosine, findPassages, embedText, normalize, health, databaseIsUp, length, postgres, insert, findByEmail, passwordEncoder (also the bean name), signUp, setUp | record components define getter names; `postgres` is also the bean's name |
+| constants | DEFAULT_DIMENSIONS, CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, ALPHABET, TOLERANCE, PGVECTOR, COLUMNS, USER_ROW | none |
 | fields, parameters | jdbc, embedder, entries, chunks, ... | Spring injects by type, so `jdbc` is just our name |
 | JSON keys | status, database | come from record component names: renaming changes the API |
 
@@ -89,6 +109,6 @@ end of each piece. "First seen" names the file where we met it.
 |---|---|---|---|
 | pom.xml (XML, Maven) | project, modelVersion, groupId, artifactId, version, packaging, parent, relativePath, properties, dependencies, dependency, dependencyManagement, scope, type, build, plugins, executions, execution, goals, goal, configuration | property names java.version (Boot parent), maven.compiler.release, project.build.sourceEncoding; -SNAPSHOT; phases compile/test/package/verify; goals repackage, dependency:tree; plugins maven-dependency-plugin (goal `properties`: sets `${group:artifact:type}` = jar path, e.g. `${org.mockito:mockito-core:jar}`) and maven-surefire-plugin (`argLine`: options for the forked test JVM); JVM options inside argLine: -javaagent: (load an agent at startup), -Xshare:off (no class-data-sharing cache) | io.github.himanshu34562, study-backend, 0.1.0 |
 | compose.yaml (YAML, Docker Compose) | YAML lists and maps | name, services, image, environment, ports, volumes, command, mem_limit, healthcheck, CMD-SHELL, `${VAR:-default}`; POSTGRES_DB/USER/PASSWORD and /var/lib/postgresql from the postgres image; shared_buffers, pg_isready from Postgres | study-assistant, postgres (service), pgdata, study, study-dev-only |
-| application.yml (YAML, Spring Boot) | YAML nesting = dotted keys | spring.application.name, spring.datasource.url/username/password, spring.datasource.hikari.* (to HikariCP), `${VAR:default}`; jdbc:postgresql:// URL (driver) | study-backend, the values |
-| SQL | SELECT, `SELECT 1` (cheapest "are you there?" query), CREATE EXTENSION IF NOT EXISTS, `::` cast | `vector` type, `<=>` cosine distance (pgvector) | none yet |
+| application.yml (YAML, Spring Boot) | YAML nesting = dotted keys | spring.application.name, spring.datasource.url/username/password, spring.datasource.hikari.* (to HikariCP), spring.mvc.problemdetails.enabled (errors as RFC 9457 `application/problem+json`: type, title, status, detail, instance), `${VAR:default}`; catch: indentation decides the parent key, and a misplaced key is silently ignored; jdbc:postgresql:// URL (driver) | study-backend, the values |
+| SQL | SELECT, `SELECT 1` (cheapest "are you there?" query), CREATE EXTENSION IF NOT EXISTS, `::` cast | `vector` type, `<=>` cosine distance (pgvector); CREATE TABLE, PRIMARY KEY, NOT NULL, DEFAULT, CREATE UNIQUE INDEX ... ON (expression index), RETURNING, `--` comments; types uuid, text, timestamptz; functions uuidv7(), now(), lower() (Postgres); file name `V<n>__<desc>.sql`, folder db/migration, table flyway_schema_history, checksum (Flyway) | users, id, email, password_hash, created_at, users_email_lower_key |
 | commands | none | mvn verify (Maven); java -cp/-jar/-Xmx256m (JVM); jshell, javap (JDK); docker compose up -d --wait/ps/exec/stop/start/down, docker stats (Docker); psql (Postgres); curl -i | none |

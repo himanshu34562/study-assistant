@@ -119,6 +119,24 @@ What exists (details in git history and docs/GLOSSARY.md):
 
 Phase 1 progress: 1a done (surefire argLine `-javaagent:${org.mockito:mockito-core:jar}
 -Xshare:off -Xmx256m`, path from maven-dependency-plugin `properties`; no Mockito/agent/CDS warnings).
+1b done: `spring-boot-starter-flyway` + `flyway-database-postgresql` (Flyway 12.4.0);
+`V1__create_users.sql` = users(id uuid default uuidv7(), email, password_hash, created_at
+timestamptz) + unique index on lower(email). Applied to the Compose DB (checksum 395801617), so
+V1 is frozen: never edit it, not even comments. New test (rolled back by @Transactional): v7 id,
+case-insensitive duplicate email gives DuplicateKeyException.
+1c done: `spring.mvc.problemdetails.enabled: true` (RFC 9457 errors); HealthControllerTest checks
+404 and 405 bodies.
+1d is split: 1d-1 done (`auth/User` record, `auth/UserRepository`: JdbcTemplate + RowMapper,
+`insert` with RETURNING, case-insensitive `findByEmail`; package-private; `UserRepositoryTest`,
+4 tests, class-level @Transactional, reuses the cached context).
+1d-2 done: `spring-security-crypto` only (no security starter until 1e); `PasswordConfig` bean
+`BCryptPasswordEncoder()` strength 10 (single readings here: about 120 ms/hash; strength 4 about
+2 ms, used in tests); `EmailTakenException` (cause kept); `SignupService.signUp` strips the email,
+hashes, maps DuplicateKeyException. `SignupServiceTest`: Mockito unit test (3), created by Claude
+at the person's request. BCrypt rejects passwords over 72 bytes (UTF-8), so 1d-3 validates bytes.
+`mvn verify`: 44 tests green. 1a-1d-2 committed.
+Next: 1d-3 POST /auth/signup: request record + Bean Validation, 201 + Location, EmailTaken -> 409
+and validation -> 400, both as ProblemDetail.
 
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
