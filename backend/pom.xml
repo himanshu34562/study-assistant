@@ -62,6 +62,17 @@
             <artifactId>testcontainers-postgresql</artifactId>
             <scope>test</scope>
         </dependency>
+                <!-- Flyway: applies db/migration/V*.sql in order at startup, once each.
+             Boot 4 needs the starter; flyway-core alone is not auto-configured. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <!-- Flyway's PostgreSQL support (a separate module since Flyway 10). -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
     </dependencies>
     <build>
         <plugins>
