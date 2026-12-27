@@ -151,8 +151,18 @@ Most 1d-2/1d-3 files were created by Claude at the person's request ("make these
 Compose DB holds user asha@example.com / "correct horse battery" (dev only, for login in 1f).
 If the Compose DB is down, the app fails at startup (Flyway runs first): `docker compose up -d --wait`.
 All of 1a-1d committed.
-Next: 1e Spring Security filter chain (`spring-boot-starter-security`): stateless, /health and
-/auth/** open, everything else 401 as problem+json; adjust @WebMvcTest tests for security.
+1e done (files created by Claude at the person's request): `spring-boot-starter-security` +
+`spring-boot-starter-security-test` (test; without it Boot 4 @WebMvcTest runs no security and
+tests passed while the real app 401'd everything). `common/SecurityConfig` (public, so web tests in
+any module can @Import it): CSRF off (header tokens, no cookies), STATELESS, permitAll /health,
+/auth/**, /error; anyRequest authenticated; entry point writes 401 problem+json with
+`WWW-Authenticate: Bearer` via Boot's JsonMapper. Unknown paths are 401 without a token (not 404).
+Web tests `@Import(SecurityConfig.class)`. `mvn verify`: 56 tests green. Log still shows
+"Using generated security password" (Boot's fallback in-memory user, unusable: no Basic/form
+login); check whether it disappears in 1f.
+Next: 1f login + JWT: POST /auth/login (same answer for unknown email and wrong password),
+HS256 JWT (Nimbus via spring-boot-starter-security-oauth2-resource-server), `JWT_SECRET` env,
+60 min, sub = user id; resource server validates Bearer tokens.
 
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.

@@ -11,16 +11,20 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import io.github.himanshu34562.study.common.SecurityConfig;
 
 /**
  * Web slice: real Spring MVC, Jackson and validation; SignupService is a mock, so no database.
  * Checks the HTTP contract: status codes, JSON shape, and that bad input never reaches the service.
  */
 @WebMvcTest(AuthController.class)
+@Import(SecurityConfig.class)  // @WebMvcTest doesn't load @Configuration classes by itself
 class AuthControllerTest {
 
     // Fixed id so the expected JSON is known in advance.
