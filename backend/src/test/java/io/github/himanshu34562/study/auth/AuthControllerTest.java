@@ -73,6 +73,43 @@ class AuthControllerTest {
     }
 
     @Test
+    void validationErrorsListEveryBadField() {
+        assertThat(mvc.post().uri("/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "not-an-email", "password": "short"}
+                        """))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                // Both problems in one answer, sorted by field name.
+                .bodyJson().isLenientlyEqualTo("""
+                        {"status": 400, "title": "Bad Request", "detail": "Some fields are invalid.",
+                         "errors": [
+                           {"field": "email", "message": "must be a well-formed email address"},
+                           {"field": "password", "message": "must be at least 8 characters"}
+                         ]}
+                        """);
+    }
+
+    @Test
+    void takenEmailIs409() {
+        // Act like SignupService found the email taken (cause not needed here).
+        given(signupService.signUp(anyString(), anyString()))
+                .willThrow(new EmailTakenException("asha@example.com", null));
+
+        assertThat(mvc.post().uri("/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "asha@example.com", "password": "correct horse battery"}
+                        """))
+                .hasStatus(HttpStatus.CONFLICT)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().isLenientlyEqualTo("""
+                        {"status": 409, "title": "Email already registered",
+                         "detail": "An account with this email already exists.", "instance": "/auth/signup"}
+                        """);
+    }
+
+    @Test
     void passwordOver72BytesIs400() {
         String tooLong = "é".repeat(37);  // 37 characters, 74 bytes in UTF-8: @Size alone would allow it
         assertThat(mvc.post().uri("/auth/signup")

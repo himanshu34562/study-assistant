@@ -15,7 +15,7 @@ import jakarta.validation.constraints.Size;
  */
 record SignupRequest(
     @NotBlank @Email @Size(max = 254) String email ,  // 254: practical max length of an address
-    @NotNull @Size(min = 8) String password) {
+    @NotNull @Size(min = 8, message = "must be at least 8 characters") String password) {
 
         // BCrypt reads at most 72 bytes, and Spring Security rejects longer input with an exception.
         static final int BCRYPT_MAX_BYTES = 72;
