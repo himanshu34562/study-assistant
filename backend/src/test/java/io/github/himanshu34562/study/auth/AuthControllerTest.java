@@ -115,7 +115,11 @@ class AuthControllerTest {
         assertThat(mvc.post().uri("/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\": \"asha@example.com\", \"password\": \"" + tooLong + "\"}"))
-                .hasStatus(HttpStatus.BAD_REQUEST);
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                // Reported under "password" now, and once (lenient still requires the same array length).
+                .bodyJson().isLenientlyEqualTo("""
+                        {"errors": [{"field": "password", "message": "must be at most 72 bytes in UTF-8"}]}
+                        """);
 
         then(signupService).shouldHaveNoInteractions();
     }

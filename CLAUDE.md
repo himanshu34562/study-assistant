@@ -134,9 +134,25 @@ case-insensitive duplicate email gives DuplicateKeyException.
 2 ms, used in tests); `EmailTakenException` (cause kept); `SignupService.signUp` strips the email,
 hashes, maps DuplicateKeyException. `SignupServiceTest`: Mockito unit test (3), created by Claude
 at the person's request. BCrypt rejects passwords over 72 bytes (UTF-8), so 1d-3 validates bytes.
-`mvn verify`: 44 tests green. 1a-1d-2 committed.
-Next: 1d-3 POST /auth/signup: request record + Bean Validation, 201 + Location, EmailTaken -> 409
-and validation -> 400, both as ProblemDetail.
+1d-3 (signup endpoint), in three commits:
+- 1d-3a: `spring-boot-starter-validation`; `SignupRequest` record (email @NotBlank @Email
+  @Size(max=254); password @NotNull @Size(min=8)), `SignupResponse(id, email)`, `AuthController`
+  POST /auth/signup -> 201. No Location header (no GET for a user yet; revisit with /me in 1g).
+  `AuthControllerTest` (@WebMvcTest, SignupService mocked).
+- 1d-3b: `auth/AuthExceptionHandler` (@RestControllerAdvice: EmailTakenException -> 409 problem,
+  detail without the email); `common/ApiExceptionHandler` extends ResponseEntityExceptionHandler
+  (Boot's default handler backs off; 400 adds sorted `errors: [{field, message}]`); readable
+  password message. Account enumeration via 409 is accepted for signup; login must not leak it.
+- 1d-3c: `common/validation/MaxUtf8Bytes` + `MaxUtf8BytesValidator` (custom constraint, FIELD
+  target so a record component is checked once) replace the @AssertTrue method; the 72-byte rule
+  now reports field `password`. `MaxUtf8BytesTest` uses plain Hibernate Validator (no Spring).
+Most 1d-2/1d-3 files were created by Claude at the person's request ("make these files").
+`mvn verify`: 56 tests green. Real app: 201, 409 problem+json, 400 with field errors.
+Compose DB holds user asha@example.com / "correct horse battery" (dev only, for login in 1f).
+If the Compose DB is down, the app fails at startup (Flyway runs first): `docker compose up -d --wait`.
+All of 1a-1d committed.
+Next: 1e Spring Security filter chain (`spring-boot-starter-security`): stateless, /health and
+/auth/** open, everything else 401 as problem+json; adjust @WebMvcTest tests for security.
 
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.

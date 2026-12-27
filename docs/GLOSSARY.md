@@ -27,6 +27,10 @@ end of each piece. "First seen" names the file where we met it.
 | generics `List<Chunk>`, diamond `<>` | type parameters; the compiler infers them | TextChunker |
 | `@` annotation syntax | attaches metadata that a tool or framework reads | SmokeTest |
 | package-private (no access keyword) | visible only inside the same package; Spring can still create such beans | UserRepository (1d-1) |
+| `"""` text block | multi-line string literal (Java 15+); JSON in tests without `\"` | AuthControllerTest (1d-3a) |
+| `extends` a class, `@Override protected` | inherit and replace a method (like a C++ virtual override); protected = visible to subclasses; @Override makes the compiler check the signature | ApiExceptionHandler (1d-3b) |
+| `@interface`, `default` in an annotation, the `value()` short form, `Class<?>[]` / `Class<? extends X>[]` | declare an annotation type (its methods are parameters); defaults; `@X(72)`; generic wildcards | MaxUtf8Bytes (1d-3c) |
+| `implements` (again) | class fulfils an interface | MaxUtf8BytesValidator (1d-3c) |
 | lambda `x -> ...`, method reference `Chunk::text` | small inline functions | TextChunkerTest, InMemoryVectorStore |
 | nested type, anonymous class `new I() {...}` | type inside a type; one-off implementation | InMemoryVectorStore, its test |
 | text block `"""` | multi-line string literal | AskNotesTest |
@@ -58,7 +62,10 @@ end of each piece. "First seen" names the file where we met it.
 | `UUID`, `.version()` | java.util | 128-bit id type; `.version()` is 7 for uuidv7 | StudyApplicationTest (1b) |
 | `Optional` (`.isEmpty()`), `.stream().findFirst()` | java.util, java.util.stream | maybe-a-value (like std::optional); first element if any | UserRepository (1d-1) |
 | `String.strip()`, `UUID.randomUUID()` | java.lang, java.util | trim whitespace (Unicode-aware); random v4 UUID | SignupService, SignupServiceTest (1d-2) |
+| `getBytes(StandardCharsets.UTF_8)`, `UUID.fromString` | java.lang, java.nio.charset, java.util | count UTF-8 bytes (BCrypt limit); fixed UUID for tests | SignupRequest, AuthControllerTest (1d-3a) |
 | `RuntimeException`, `super(message, cause)` | java.lang | base for our unchecked exceptions; keep the original error as the cause | EmailTakenException (1d-2) |
+| `Comparator.comparing(...).thenComparing(...)` | java.util | sort by one key, then another | ApiExceptionHandler (1d-3b) |
+| `@Retention(RUNTIME)`, `@Target(FIELD)`, `@Documented`; `Set` | java.lang.annotation, java.util | keep at runtime / where allowed (on a record component FIELD = checked once) / in Javadoc; unordered unique collection | MaxUtf8Bytes, MaxUtf8BytesTest (1d-3c) |
 | `Instant`, `OffsetDateTime`, `.toInstant()` | java.time | exact UTC moment; date-time with offset (how timestamptz arrives) | UserRepository (1d-1) |
 | `ResultSet` (`getObject(col, Type.class)`, `getString(col)`) | java.sql (JDBC) | cursor over result rows; read a column of the current row | UserRepository (1d-1) |
 
@@ -86,6 +93,14 @@ end of each piece. "First seen" names the file where we met it.
 | `@ExtendWith(MockitoExtension.class)`, `@Mock`, `@BeforeEach` | JUnit + Mockito (org.mockito.junit.jupiter) | Mockito fills @Mock fields (strict stubs: unused stubbing fails); run before each test | SignupServiceTest (1d-2) |
 | `willAnswer(call -> ...)`, `call.getArgument(i)`, `anyString()`, `eq(x)`, `then(mock).should().m(...)` | Mockito (BDDMockito, ArgumentMatchers) | answer from the real arguments; match arguments (all-or-nothing); verify a call | SignupServiceTest (1d-2) |
 | `hasMessageContaining`, `hasCauseInstanceOf` | AssertJ | check an exception's message and cause | SignupServiceTest (1d-2) |
+| `@NotBlank`, `@NotNull`, `@Email`, `@Size`, `@AssertTrue` on an `isX()` method, `@Valid` | Jakarta Bean Validation (jakarta.validation; engine Hibernate Validator via spring-boot-starter-validation) | field rules checked before the controller runs; failure = MethodArgumentNotValidException = 400; `@Email` checks format only | SignupRequest, AuthController (1d-3a) |
+| `@RequestMapping`, `@PostMapping`, `@RequestBody`, `@ResponseStatus(HttpStatus.CREATED)` | Spring Framework (web.bind.annotation) | class path prefix; POST route; JSON body to parameter; fixed 201 status | AuthController (1d-3a) |
+| `mvc.post().uri().contentType().content()`, `bodyJson().isStrictlyEqualTo`, `then(mock).shouldHaveNoInteractions()` | Spring test, Mockito | fake POST with body; exact JSON (no extra fields); mock never called | AuthControllerTest (1d-3a) |
+| `@RestControllerAdvice`, `@ExceptionHandler(X.class)` | Spring Framework (web.bind.annotation) | app-wide exception-to-response handlers; controllers need no try/catch | AuthExceptionHandler (1d-3b) |
+| `ProblemDetail` (`forStatusAndDetail`, `setTitle`, `setDetail`, `setProperty`), `HttpStatus.CONFLICT` | Spring Framework (http) | RFC 9457 body; extra members like `errors`; 409 | AuthExceptionHandler, ApiExceptionHandler (1d-3b) |
+| `ResponseEntityExceptionHandler` (`handleMethodArgumentNotValid`, `handleExceptionInternal`), `MethodArgumentNotValidException` (`getBindingResult().getFieldErrors()`, `getBody()`), `FieldError` (`getField`, `getDefaultMessage`), `HttpHeaders`, `HttpStatusCode`, `WebRequest` | Spring Framework (web.servlet.mvc.method.annotation, web.bind, validation, http, web.context.request) | base handler for MVC errors (Boot's default backs off when one exists); the hook we override; the failed fields | ApiExceptionHandler (1d-3b) |
+| `@Constraint(validatedBy)`, `Payload`, `groups`, `message` (spec-required names), `ConstraintValidator<A,T>` (`initialize`, `isValid`), `ConstraintValidatorContext`, `Validation.buildDefaultValidatorFactory()`, `ValidatorFactory`, `Validator.validate`, `ConstraintViolation` (`getPropertyPath`, `getMessage`), `{value}` in messages | Jakarta Bean Validation (jakarta.validation) | custom constraint = annotation + validator class; run validation without Spring | MaxUtf8Bytes, its test (1d-3c) |
+| `@BeforeAll`, `@AfterAll`; `singleElement().satisfies(...)`, `hasSize`, `hasToString` | JUnit, AssertJ | once per class (static); one element then check it | MaxUtf8BytesTest (1d-3c) |
 | `assertThat(optional).contains(x)` / `.isEmpty()` | AssertJ | check an Optional's content | UserRepositoryTest (1d-1) |
 | Flyway (no import: runs at startup via spring-boot-starter-flyway) | Flyway (org.flywaydb) | apply db/migration/V*.sql in order, once each; history in flyway_schema_history | 1b |
 | `@MockitoBean` | Spring Framework test (org.springframework.test.context.bean.override.mockito) | replace a bean with a Mockito mock in a test context | HealthControllerTest |
@@ -97,12 +112,12 @@ end of each piece. "First seen" names the file where we met it.
 ## 4. Ours (names we chose; renameable unless noted)
 | Kind | Names | Catch |
 |---|---|---|
-| packages | io.github.himanshu34562.study, .warmup, .common, .auth | root package must hold StudyApplication (scanning) |
-| types | Chunk, TextChunker, EmbeddingProvider, FakeEmbedder, InMemoryVectorStore (Hit, Entry), AskNotes, StudyApplication, HealthController (Health), TestcontainersConfiguration, User, UserRepository, PasswordConfig, EmailTakenException, SignupService | test classes must end in Test (surefire) |
-| methods | chunk, embed, embedOne, dimensions, modelName, addAll, search, size, cosine, findPassages, embedText, normalize, health, databaseIsUp, length, postgres, insert, findByEmail, passwordEncoder (also the bean name), signUp, setUp | record components define getter names; `postgres` is also the bean's name |
+| packages | io.github.himanshu34562.study, .warmup, .common, .common.validation, .auth | root package must hold StudyApplication (scanning) |
+| types | Chunk, TextChunker, EmbeddingProvider, FakeEmbedder, InMemoryVectorStore (Hit, Entry), AskNotes, StudyApplication, HealthController (Health), TestcontainersConfiguration, User, UserRepository, PasswordConfig, EmailTakenException, SignupService, SignupRequest, SignupResponse, AuthController, AuthExceptionHandler, ApiExceptionHandler (FieldProblem), MaxUtf8Bytes, MaxUtf8BytesValidator, Sample (test) | test classes must end in Test (surefire) |
+| methods | chunk, embed, embedOne, dimensions, modelName, addAll, search, size, cosine, findPassages, embedText, normalize, health, databaseIsUp, length, postgres, insert, findByEmail, passwordEncoder (also the bean name), signUp, setUp, isPasswordWithinBcryptLimit (must start with `is`), BCRYPT_MAX_BYTES, emailTaken, maxBytes, startValidator, closeValidator (isPasswordWithinBcryptLimit removed in 1d-3c); paths /auth, /auth/signup | record components define getter names; `postgres` is also the bean's name |
 | constants | DEFAULT_DIMENSIONS, CHUNK_SIZE, CHUNK_OVERLAP, TOP_K, ALPHABET, TOLERANCE, PGVECTOR, COLUMNS, USER_ROW | none |
 | fields, parameters | jdbc, embedder, entries, chunks, ... | Spring injects by type, so `jdbc` is just our name |
-| JSON keys | status, database | come from record component names: renaming changes the API |
+| JSON keys | status, database; email, password (request); id, email (signup response); errors, field, message (validation problems) | come from record component names: renaming changes the API |
 
 ## 5. Non-Java files
 | File | From the format | From the tool that reads it | Ours |
