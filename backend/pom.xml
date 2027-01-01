@@ -96,6 +96,12 @@
             <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- JWT support: Spring Security's resource-server module + Nimbus JOSE+JWT.
+             (Boot 4 name; spring-boot-starter-oauth2-resource-server is deprecated.) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
     </dependencies>
     <build>
         <plugins>
@@ -127,6 +133,11 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off -Xmx256m</argLine>
+                    <!-- Test-only signing key (public, useless anywhere else). The app has no default
+                         on purpose, so tests and CI must supply one. -->
+                    <environmentVariables>
+                        <JWT_SECRET>test-only-secret-not-for-real-use-0123456789</JWT_SECRET>
+                    </environmentVariables>
                 </configuration>
             </plugin>
         </plugins>

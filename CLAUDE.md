@@ -2,13 +2,27 @@
 
 @WORKING_STYLE.md
 
-The file above is the standing rule set for every session. The short version: **the person types
-all the code, you teach.** Do not create or edit files unless they ask. After they say "typed",
-you may edit their files to add comments and to fix real bugs (report each fix; no other logic
-changes). Explain first, give one small piece, name the file, give the build/run command and the
-expected output, then wait. Each piece also lists its new terms by source (language, standard
-library, third-party library, ours; see WORKING_STYLE.md rule 9), and they go into
-`docs/GLOSSARY.md`.
+## Current workflow (since Jan 1, 2027; overrides WORKING_STYLE.md rules 1, 2 and its "Loop for every piece")
+The person has a resume deadline and no longer types the code.
+1. Claude builds each phase: writes code, edits files, runs builds, writes and runs unit and
+   integration tests, fixes failures. One branch per phase, clear commits, stop after each phase
+   for the person's OK. Never push without asking.
+2. Keep the piece-by-piece structure (one file or function at a time, phase plan from
+   docs/DESIGN.md) so the notes match how the code is split.
+3. After every phase write a detailed note `docs/phases/phase-N-<name>.md`: what was built and why,
+   design choices and rejected alternatives, file-by-file walkthrough, how classes connect,
+   library calls and annotations explained simply, build/run/test with expected output, known
+   limitations, 3-5 interview questions with answers. The person must be able to learn the phase
+   from the note alone.
+4. Keep docs/DECISIONS.md, README.md and this file updated. Benchmarks real, with machine,
+   environment and commit. Never invent results.
+5. Infra is the person's: creating or configuring the database, `.env` files and secrets, Docker
+   Compose setup, splitting into services, cloud deploy. Guide step by step with exact commands
+   and expected output, then wait for "done" or pasted errors. Never do these silently.
+   (Testcontainers in tests is testing, not infra.)
+6. If a resume claim can't be backed by code or a real benchmark, say so and suggest honest wording.
+7. Ask, don't guess, when something is ambiguous.
+The term-source habit (rule 9) continues inside the phase notes; docs/GLOSSARY.md is updated per phase.
 
 ## What this project is
 An AI study assistant. The user uploads class PDFs and PPTs, chats with them (RAG with source
@@ -167,8 +181,8 @@ HS256 JWT (Nimbus via spring-boot-starter-security-oauth2-resource-server), `JWT
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
-Working habits: the person types all code, including tests (Claude gives the code; since
-Dec 25, 2026); term sources per piece (WORKING_STYLE.md rule 9), docs/GLOSSARY.md covers Phase 0.
+Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
+person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 to 1e.
 
 Phase 1 decisions (Dec 25, 2026, all the recommended options):
 - D1 data access: `JdbcTemplate` + our own repository classes (no Spring Data, no JPA).
