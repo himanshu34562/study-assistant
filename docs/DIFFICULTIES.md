@@ -12,6 +12,40 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ---
 
+## Phase 2: chunking + embeddings
+
+<a id="p2-03"></a>
+### P2-03: PowerPoint template text showed up as if it were lecture content
+- **Phase / Date:** 2 / 2027-01-01
+- **Problem:** Tika's output for a PPTX with speaker notes contained "Click to edit Master text styles", "Second level", "Third level" and so on. These lines would have been embedded and cited as course material.
+- **Root cause:** Tika puts the notes page, including its template placeholders, after each slide, outside the `slide-content` element.
+- **Fix:** `PageCollector` keeps only text inside `page` (PDF) and `slide-content` (PPT, PPTX) elements. The cost: speaker notes are not indexed.
+- **What I learned:** Look at a library's real output before building on it.
+- **How to avoid it:** `TextExtractorTest` builds a PPTX with notes and checks the exact text of every slide.
+- **Interview-story angle:** I inspected the parser's raw output and kept junk text out of the search index.
+
+<a id="p2-02"></a>
+### P2-02: Sample slides could not be created with the libraries Tika brings in
+- **Phase / Date:** 2 / 2027-01-01
+- **Problem:** Code that builds a PPTX did not compile: `cannot access CTPlaceholder ... class file for org.openxmlformats.schemas.presentationml.x2006.main.CTPlaceholder not found`.
+- **Root cause:** Tika's Microsoft module excludes `poi-ooxml-lite`, the schema classes that Apache POI needs to create slides. Reading slides works without them.
+- **Fix:** Added `poi-ooxml-lite` with test scope only, so the real app doesn't ship it.
+- **What I learned:** A library can arrive deliberately incomplete; the POM's `<exclusions>` say what is missing.
+- **How to avoid it:** Read the exclusions in the library's POM when a class is missing.
+- **Interview-story angle:** I kept a test-only need out of the production jar.
+
+<a id="p2-01"></a>
+### P2-01: Tests failed because VS Code and Maven share one build folder
+- **Phase / Date:** 2 / 2027-01-01
+- **Problem:** 5 tests failed right after new dependencies were added: `java.lang.Error: Unresolved compilation problem: The method pdf(StandardProtectionPolicy, String...) ... refers to the missing type StandardProtectionPolicy`.
+- **Root cause:** VS Code's Java extension compiles into the same `target/` folder as Maven, using Eclipse's compiler. It hadn't loaded the new dependencies yet, and it writes class files even when the code has errors. Its broken classes replaced Maven's.
+- **Fix:** Ran the build in a separate copy of the project. The same code passed all 120 tests.
+- **What I learned:** "Unresolved compilation problem" at run time always comes from Eclipse's compiler, never from `javac`.
+- **How to avoid it:** After editing `pom.xml`, let VS Code reload the project ("Java: Clean Java Language Server Workspace" if needed), then run `mvn clean verify`.
+- **Interview-story angle:** I recognised from the wording of an error that a different compiler had produced the classes.
+
+---
+
 ## Phase 1: auth + upload
 
 <a id="p1-13"></a>

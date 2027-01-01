@@ -28,3 +28,12 @@ app:
   storage:
     dir: ${STORAGE_DIR:./data/uploads}  # relative to the working directory; gitignored (uploads/)
     max-file-size: 25MB
+  ingestion:
+    chunk-size: 1200        # characters, very roughly 300 tokens of English
+    chunk-overlap: 200
+    max-text-chars: 500000  # per document; also bounds how much AI quota one file can use
+    extract-timeout: 2m     # a file that takes longer to parse is marked FAILED
+    embed-batch-size: 20    # chunks per call to the embedding API
+    workers: 1              # documents processed at once; 1 because the heap is 256 MB
+    queue-capacity: 100     # waiting in memory; the rest wait in the database
+    sweep-interval: 30s     # how often to look for waiting documents that nobody picked up
