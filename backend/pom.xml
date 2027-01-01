@@ -138,6 +138,10 @@
                     <environmentVariables>
                         <JWT_SECRET>test-only-secret-not-for-real-use-0123456789</JWT_SECRET>
                     </environmentVariables>
+                    <!-- Uploads written by tests land in target/, so mvn clean removes them. -->
+                    <systemPropertyVariables>
+                        <app.storage.dir>${project.build.directory}/test-uploads</app.storage.dir>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
         </plugins>

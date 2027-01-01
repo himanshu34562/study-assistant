@@ -14,6 +14,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true   # Spring MVC errors (404, 405, 400...) use RFC 9457 JSON, not an empty body
+  servlet:
+    multipart:
+      max-file-size: 25MB     # Tomcat refuses bigger parts (decision D4); the service re-checks
+      max-request-size: 26MB  # the whole request: one file plus a little form overhead
 
 # Our own settings (app.* is our namespace, bound to records with @ConfigurationProperties).
 app:
@@ -21,3 +25,6 @@ app:
     secret: ${JWT_SECRET}   # no default on purpose: missing -> startup fails (a public default could forge tokens)
     issuer: study-assistant # "iss" claim; tokens from anyone else are rejected
     ttl: 60m                # token lifetime (decision D3)
+  storage:
+    dir: ${STORAGE_DIR:./data/uploads}  # relative to the working directory; gitignored (uploads/)
+    max-file-size: 25MB
