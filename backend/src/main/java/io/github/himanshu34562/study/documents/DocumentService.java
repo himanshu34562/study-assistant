@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentNotFailedException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentNotFoundException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentTooLargeException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.EmptyDocumentException;
@@ -81,6 +82,17 @@ class DocumentService {
     @Transactional(readOnly = true)
     List<Document> list(UUID ownerId, UUID before, int limit) {
         return documents.listByOwner(ownerId, before, limit);
+    }
+
+    /** Puts a FAILED document back in line. Chunks embedded before the failure are not redone. */
+    @Transactional
+    Document retry(UUID ownerId, UUID documentId) {
+        get(ownerId, documentId);  // 404 first, so a stranger learns nothing
+        if (!documents.requeueFailed(documentId, ownerId)) {
+            throw new DocumentNotFailedException();
+        }
+        events.publishEvent(new DocumentUploaded(documentId, ownerId));
+        return get(ownerId, documentId);
     }
 
     private DocumentStorage.StagedFile stage(MultipartFile file) {

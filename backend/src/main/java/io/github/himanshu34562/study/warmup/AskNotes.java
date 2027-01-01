@@ -5,6 +5,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import io.github.himanshu34562.study.common.ai.FakeEmbedder;
+import io.github.himanshu34562.study.ingestion.Chunk;
+import io.github.himanshu34562.study.ingestion.TextChunker;
+
 
 
 /**

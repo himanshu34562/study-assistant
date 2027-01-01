@@ -12,6 +12,40 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ---
 
+## Phase 2: chunking + embeddings
+
+<a id="p2-03"></a>
+### P2-03: PowerPoint template text showed up as if it were lecture content
+- **Phase / Date:** 2 / 2027-01-01
+- **Problem:** Tika's output for a PPTX with speaker notes contained "Click to edit Master text styles", "Second level", "Third level" and so on. These lines would have been embedded and cited as course material.
+- **Root cause:** Tika puts the notes page, including its template placeholders, after each slide, outside the `slide-content` element.
+- **Fix:** `PageCollector` keeps only text inside `page` (PDF) and `slide-content` (PPT, PPTX) elements. The cost: speaker notes are not indexed.
+- **What I learned:** Look at a library's real output before building on it.
+- **How to avoid it:** `TextExtractorTest` builds a PPTX with notes and checks the exact text of every slide.
+- **Interview-story angle:** I inspected the parser's raw output and kept junk text out of the search index.
+
+<a id="p2-02"></a>
+### P2-02: Sample slides could not be created with the libraries Tika brings in
+- **Phase / Date:** 2 / 2027-01-01
+- **Problem:** Code that builds a PPTX did not compile: `cannot access CTPlaceholder ... class file for org.openxmlformats.schemas.presentationml.x2006.main.CTPlaceholder not found`.
+- **Root cause:** Tika's Microsoft module excludes `poi-ooxml-lite`, the schema classes that Apache POI needs to create slides. Reading slides works without them.
+- **Fix:** Added `poi-ooxml-lite` with test scope only, so the real app doesn't ship it.
+- **What I learned:** A library can arrive deliberately incomplete; the POM's `<exclusions>` say what is missing.
+- **How to avoid it:** Read the exclusions in the library's POM when a class is missing.
+- **Interview-story angle:** I kept a test-only need out of the production jar.
+
+<a id="p2-01"></a>
+### P2-01: Tests failed because VS Code and Maven share one build folder
+- **Phase / Date:** 2 / 2027-01-01
+- **Problem:** 5 tests failed right after new dependencies were added: `java.lang.Error: Unresolved compilation problem: The method pdf(StandardProtectionPolicy, String...) ... refers to the missing type StandardProtectionPolicy`.
+- **Root cause:** VS Code's Java extension compiles into the same `target/` folder as Maven, using Eclipse's compiler. It hadn't loaded the new dependencies yet, and it writes class files even when the code has errors. Its broken classes replaced Maven's.
+- **Fix:** Ran the build in a separate copy of the project. The same code passed all 120 tests.
+- **What I learned:** "Unresolved compilation problem" at run time always comes from Eclipse's compiler, never from `javac`.
+- **How to avoid it:** After editing `pom.xml`, let VS Code reload the project ("Java: Clean Java Language Server Workspace" if needed), then run `mvn clean verify`.
+- **Interview-story angle:** I recognised from the wording of an error that a different compiler had produced the classes.
+
+---
+
 ## Phase 1: auth + upload
 
 <a id="p1-13"></a>
@@ -75,14 +109,14 @@ Every problem we hit while building this project, and the ones we expect next.
 - **Interview-story angle:** Working within 3.8 GiB made me budget memory for every process.
 
 <a id="p1-07"></a>
-### P1-07: A rejected `JWT_SECRET` is printed in the startup error (still open)
-- **Phase / Date:** 1 / 2026-12-27
-- **Problem:** With a secret that is too short, the app refuses to start, as intended, but prints it: `Property: app.jwt.secret`, `Value: "too-short"`, `Reason: size must be between 32 and 2147483647`. With no secret set, the value shown is the literal text `${JWT_SECRET}`.
+### P1-07: A rejected `JWT_SECRET` was printed in the startup error
+- **Phase / Date:** 1 / found 2026-12-27, fixed 2027-01-01 (first commit of Phase 2)
+- **Problem:** With a secret that was too short, the app refused to start, as intended, but printed it: `Property: app.jwt.secret`, `Value: "too-short"`, `Reason: size must be between 32 and 2147483647`. With no secret set, the value shown is the literal text `${JWT_SECRET}`.
 - **Root cause:** Spring Boot's startup failure report includes the rejected value. Our masked `toString()` doesn't affect it. The unset variable was caught only because that literal text is shorter than 32 characters.
-- **Fix:** None yet. It is listed as a known limitation in the Phase 1 note. Only a rejected secret is printed, never a valid one.
+- **Fix:** `JwtProperties` checks the secret in its constructor instead of with annotations. The startup report then shows only our message, for example `app.jwt.secret (JWT_SECRET) must be at least 32 characters`. An unset variable now becomes an empty value and gets its own message. `JwtSecretStartupTest` starts a small app with a bad secret and checks that neither the output nor the stack trace contains it. Only rejected secrets were ever printed, never valid ones.
 - **What I learned:** Masking a secret in one place doesn't cover every path to the logs.
-- **How to avoid it:** Generate secrets with `openssl rand -base64 48`. Before any deploy, replace this check with one that never prints the value.
-- **Interview-story angle:** I tested the failure paths of my configuration and found a way a secret could reach the logs.
+- **How to avoid it:** Never put validation annotations on a secret. Check secrets in code, with messages that don't include the value.
+- **Interview-story angle:** I tested the failure paths of my configuration and found, fixed and tested a way a secret could reach the logs.
 
 <a id="p1-06"></a>
 ### P1-06: All tests passed while the real app rejected everything
@@ -244,7 +278,11 @@ There is no Phase 0 note yet, so these entries are linked only from here.
 
 ## Known risks ahead (Phases 2-8)
 
-None of these has happened yet. "Plan" is what we intend to do, not something already built.
+None of these has happened yet. "Plan" is what we intend to do. Phase 2 built the retry with backoff
+(R01), small batches with saved progress (R03), empty-text detection (R04), limits on text and time
+(R05), the requeue at startup (R06), heartbeats and replay (R08) and the `embedding_model` filter (R09).
+A first run against real Gemini with two small generated PDFs hit none of these problems. Real class
+files and real rate limits are still untested, so the risks stay listed.
 
 | ID | Phase | Risk | Why we expect it | Plan | Status |
 |---|---|---|---|---|---|

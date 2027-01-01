@@ -33,3 +33,18 @@ A service split is only added here with the measurement that justified it.
 | D12 | 2027-01-01 | Another user's document answers 404; owner filter in every SQL query | No existence leak; ownership can't be forgotten in a controller |
 | D13 | 2027-01-01 | Keyset pagination for document lists (`before` cursor, limit 1-100, default 20) | Constant cost per page; stable under inserts |
 | D14 | 2027-01-01 | From 2027-01-01 Claude writes the code and tests; the person reviews per phase and owns infra | Resume deadline; learning moves to the phase notes in `docs/phases/` |
+
+## Phase 2 (chunking + embeddings)
+
+The rejected alternatives are in `docs/phases/phase-2-chunking-embeddings.md`, section 4.
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D15 | 2027-01-01 | `gemini-embedding-2` at 768 dimensions, over plain REST; stored as model `gemini-embedding-2-768` | No shutdown date listed (`gemini-embedding-001` ends 2028-05-14); normalized at 768; fits pgvector's HNSW limit |
+| D16 | 2027-01-01 | Chunks of 1200 characters, overlap 200, cut at spaces, never across pages | One page per citation; a starting value to be measured in Phase 3 |
+| D17 | 2027-01-01 | Apache Tika 4.3.0, only the PDF and Microsoft modules; 500,000 characters and 2 minutes per file | One API for three formats; uploaded files are untrusted |
+| D18 | 2027-01-01 | The `documents` table is the work list; in-memory queue, 1 worker, startup requeue, 30 s sweep | Nothing is lost in a crash, without a broker before Phase 5. Only valid for one copy of the app |
+| D19 | 2027-01-01 | Chunks are upserted per batch and finished ones are skipped on a retry | Repeating work is safe and doesn't spend AI quota twice |
+| D20 | 2027-01-01 | `POST /documents/{id}/retry`, not in DESIGN.md | Otherwise a document that failed on a used-up quota must be uploaded again |
+| D21 | 2027-01-01 | Notification saved in the READY/FAILED transaction, pushed after the commit | Status and notification can't disagree |
+| D22 | 2027-01-01 | SSE streams end at token expiry, at most 5 per user, heartbeat every 15 s, replay by `Last-Event-ID` | A connection must not outlive the login; bounded resources; nothing missed in a reconnect |

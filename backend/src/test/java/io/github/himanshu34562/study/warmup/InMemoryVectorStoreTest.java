@@ -8,6 +8,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.himanshu34562.study.common.ai.EmbeddingProvider;
+import io.github.himanshu34562.study.common.ai.FakeEmbedder;
+import io.github.himanshu34562.study.ingestion.Chunk;
+
 /**
  * Unit tests for InMemoryVectorStore: the cosine math on hand-checkable vectors, top-k edges,
  * ranking, and how the store uses its embedder (one batch call; a broken embedder is rejected).

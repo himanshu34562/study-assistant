@@ -22,9 +22,31 @@ spring:
 # Our own settings (app.* is our namespace, bound to records with @ConfigurationProperties).
 app:
   jwt:
-    secret: ${JWT_SECRET}   # no default on purpose: missing -> startup fails (a public default could forge tokens)
+    secret: ${JWT_SECRET:}  # empty default on purpose: missing -> JwtProperties stops startup (a real default could forge tokens)
     issuer: study-assistant # "iss" claim; tokens from anyone else are rejected
     ttl: 60m                # token lifetime (decision D3)
   storage:
     dir: ${STORAGE_DIR:./data/uploads}  # relative to the working directory; gitignored (uploads/)
     max-file-size: 25MB
+  ingestion:
+    chunk-size: 1200        # characters, very roughly 300 tokens of English
+    chunk-overlap: 200
+    max-text-chars: 500000  # per document; also bounds how much AI quota one file can use
+    extract-timeout: 2m     # a file that takes longer to parse is marked FAILED
+    embed-batch-size: 20    # chunks per call to the embedding API
+    workers: 1              # documents processed at once; 1 because the heap is 256 MB
+    queue-capacity: 100     # waiting in memory; the rest wait in the database
+    sweep-interval: 30s     # how often to look for waiting documents that nobody picked up
+  notification:
+    heartbeat: 15s          # a comment line on every open SSE stream
+  embedding:
+    provider: ${EMBEDDING_PROVIDER:gemini}  # gemini, or fake (no network; word overlap, not meaning)
+    gemini:
+      api-key: ${GEMINI_API_KEY:}           # empty -> startup stops with a message saying what to set
+      base-url: https://generativelanguage.googleapis.com
+      model: gemini-embedding-2
+      timeout: 30s
+    retry:                # waits of about 2, 4, 8, 16, 32 s: long enough to outlast a per-minute limit
+      max-attempts: 6
+      initial-delay: 2s
+      max-delay: 65s      # asked to wait longer than this -> give up, the document is marked FAILED

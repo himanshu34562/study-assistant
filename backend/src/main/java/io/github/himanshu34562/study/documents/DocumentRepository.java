@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 class DocumentRepository {
 
     private static final String COLUMNS =
-            "id, owner_id, filename, content_type, size_bytes, sha256, storage_key, status, created_at";
+            "id, owner_id, filename, content_type, size_bytes, sha256, storage_key, status, failure_reason, created_at";
 
     private static final RowMapper<Document> DOCUMENT_ROW = (rs, rowNum) -> new Document(
             rs.getObject("id", UUID.class),
@@ -29,6 +29,7 @@ class DocumentRepository {
             rs.getString("sha256"),
             rs.getString("storage_key"),
             rs.getString("status"),
+            rs.getString("failure_reason"),
             rs.getObject("created_at", OffsetDateTime.class).toInstant());
 
     private final JdbcTemplate jdbc;
@@ -71,5 +72,43 @@ class DocumentRepository {
         return jdbc.query("SELECT " + COLUMNS
                 + " FROM documents WHERE owner_id = ? AND id < ? ORDER BY id DESC LIMIT ?",
                 DOCUMENT_ROW, ownerId, before, limit);
+    }
+
+    // --- processing: no owner here, the ingestion worker acts for the system, not for a user ---
+
+    /**
+     * UPLOADED -> PROCESSING. The check and the change are one statement, so if two workers try at
+     * once, exactly one gets the row back; the other gets empty.
+     */
+    Optional<Document> claim(UUID id) {
+        return jdbc.query("UPDATE documents SET status = 'PROCESSING' WHERE id = ? AND status = 'UPLOADED' RETURNING "
+                + COLUMNS, DOCUMENT_ROW, id).stream().findFirst();
+    }
+
+    /** PROCESSING -> READY or FAILED. */
+    void finish(UUID id, String status, String failureReason) {
+        jdbc.update("UPDATE documents SET status = ?, failure_reason = ? WHERE id = ? AND status = 'PROCESSING'",
+                status, failureReason, id);
+    }
+
+    /** FAILED -> UPLOADED, for another try. False if it wasn't FAILED. */
+    boolean requeueFailed(UUID id, UUID ownerId) {
+        return jdbc.update("""
+                UPDATE documents SET status = 'UPLOADED', failure_reason = NULL
+                WHERE id = ? AND owner_id = ? AND status = 'FAILED'""", id, ownerId) == 1;
+    }
+
+    int requeueProcessing() {
+        return jdbc.update("UPDATE documents SET status = 'UPLOADED' WHERE status = 'PROCESSING'");
+    }
+
+    List<UUID> findWaiting(int limit) {
+        return jdbc.queryForList("SELECT id FROM documents WHERE status = 'UPLOADED' ORDER BY id LIMIT ?",
+                UUID.class, limit);
+    }
+
+    List<UUID> findReady(UUID ownerId) {
+        return jdbc.queryForList("SELECT id FROM documents WHERE owner_id = ? AND status = 'READY'",
+                UUID.class, ownerId);
     }
 }

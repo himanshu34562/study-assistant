@@ -26,6 +26,13 @@ final class DocumentExceptions {
         }
     }
 
+    /** 409: only a FAILED document can be tried again. */
+    static class DocumentNotFailedException extends RuntimeException {
+        DocumentNotFailedException() {
+            super("Only a document that failed can be tried again.");
+        }
+    }
+
     /** 404: no such document, or it belongs to someone else (deliberately the same answer). */
     static class DocumentNotFoundException extends RuntimeException {
         DocumentNotFoundException() {

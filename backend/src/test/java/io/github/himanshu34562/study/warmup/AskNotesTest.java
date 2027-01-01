@@ -8,6 +8,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.himanshu34562.study.ingestion.Chunk;
+
 /**
  * Tests AskNotes.findPassages, the whole warmup pipeline (chunk, embed, search, filter) in one
  * call. main() is not tested here: it calls System.exit, which would stop the test run; that is

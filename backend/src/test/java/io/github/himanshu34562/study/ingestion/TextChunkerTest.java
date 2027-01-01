@@ -1,4 +1,4 @@
-package io.github.himanshu34562.study.warmup;
+package io.github.himanshu34562.study.ingestion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,10 +62,40 @@ class TextChunkerTest {
             assertEquals(text.substring(c.start(), c.end()), c.text());
             assertTrue(c.length() <= size, "chunk " + i + " is too long");
             if (i > 0) {
-                // Consecutive chunks start exactly 'step' apart.
-                assertEquals(size - overlap, c.start() - chunks.get(i - 1).start());
+                Chunk previous = chunks.get(i - 1);
+                assertTrue(c.start() > previous.start(), "no progress at chunk " + i);
+                assertTrue(c.start() <= previous.end(), "text lost before chunk " + i);
+                assertTrue(previous.end() - c.start() <= overlap, "too much overlap at chunk " + i);
             }
         }
+    }
+
+    @Test
+    void cutsBetweenWords() {
+        List<Chunk> chunks = new TextChunker(20, 8).chunk("alpha bravo charlie delta echo foxtrot");
+
+        // Each chunk ends after a whole word and the overlap starts at a whole word.
+        assertEquals(List.of("alpha bravo charlie", "charlie delta echo", "echo foxtrot"),
+                chunks.stream().map(Chunk::text).toList());
+    }
+
+    @Test
+    void neverCutsACharacterInHalf() {
+        // An emoji is two Java chars (a surrogate pair); half of one can't be stored as UTF-8.
+        for (Chunk c : new TextChunker(5, 2).chunk("\uD83D\uDE00".repeat(20))) {
+            assertTrue(Character.isHighSurrogate(c.text().charAt(0)));
+            assertTrue(Character.isLowSurrogate(c.text().charAt(c.length() - 1)));
+        }
+    }
+
+    @Test
+    void pagesKeepTheirNumberAndOneRunningIndex() {
+        List<Chunk> chunks = new TextChunker(10, 3).chunkPages(List.of(
+                new PageText(1, "0123456789abc"), new PageText(2, "  "), new PageText(3, "xyz")));
+
+        assertEquals(List.of(0, 1, 2), chunks.stream().map(Chunk::index).toList());
+        assertEquals(List.of(1, 1, 3), chunks.stream().map(Chunk::page).toList());  // blank page 2: no chunk
+        assertEquals(0, chunks.get(2).start());  // offsets count from the start of each page
     }
 
     @Test

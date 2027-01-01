@@ -150,9 +150,9 @@ in `docs/DECISIONS.md`; README.md created.
   Spring Modulith 2.1.3 BOM (`spring-modulith-api`, `-starter-test`). Surefire: Mockito javaagent,
   `-Xshare:off -Xmx256m`, env `JWT_SECRET` (test value), `app.storage.dir=target/test-uploads`.
 - Migrations: V1 users (applied to the Compose DB, checksum 395801617: **frozen**, never edit);
-  V2 documents (NOT yet applied to the Compose DB; runs at the next app start, then frozen too).
-- Config: `app.jwt.secret: ${JWT_SECRET}` (no default, >= 32 chars, validated at startup; a bad
-  value fails startup and Boot prints it), issuer `study-assistant`, ttl 60m; `app.storage.dir:
+  V2 documents (applied Jan 1, 2027, frozen too).
+- Config: `app.jwt.secret: ${JWT_SECRET:}` (empty = startup fails; >= 32 chars, checked in
+  JwtProperties' constructor so the value is never printed: no annotations on secrets), issuer `study-assistant`, ttl 60m; `app.storage.dir:
   ${STORAGE_DIR:./data/uploads}`; multipart 25MB/26MB. `.env.example` committed, `.env` gitignored.
 - Modules: `auth` uses `common` (JwtProperties, `common.validation` via `@NamedInterface`);
   `documents` uses only Spring's `Jwt` (no auth classes). `ModularityTest` enforces it (checked to
@@ -163,22 +163,37 @@ in `docs/DECISIONS.md`; README.md created.
   (`swallowAbortedUploads` did not fix it; the server is fine). See DIFFICULTIES.md P1-12.
 - CI: `.github/workflows/ci.yml` (checkout@v7, setup-java@v6 temurin 21 + maven cache,
   `mvn -B verify`, upload-artifact@v7 on failure). Has never run: needs a push (ask first).
-- Infra still to do by the person (guide, don't do): create `.env` with `JWT_SECRET`, start
-  Compose, run the real app (applies V2), smoke test with curl (commands in the phase note,
-  section 8). Compose DB holds dev user asha@example.com / "correct horse battery".
+- Compose DB holds dev user asha@example.com / "correct horse battery".
 - If the Compose DB is down, the app fails at startup (Flyway runs first).
 - Single readings, not benchmarks: BCrypt strength 10 about 120 ms/hash, strength 4 about 2 ms.
 - Quiz skipped (Jan 1, 2027), questions kept for later: why CSRF can be off; what besides the
   message login keeps identical; why the upload moves the file last and what can still be left.
 
-Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
-`TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
+Moved out of `warmup` in Phase 2: `Chunk`, `TextChunker` to `ingestion`; `EmbeddingProvider`, `FakeEmbedder` to
+`common.ai`. `AskNotes` and `InMemoryVectorStore` stay.
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
 Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
 person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
-Phase notes: `docs/phases/phase-1-auth-upload.md` exists; no Phase 0 note yet (offer one).
+Phase notes exist for Phases 1 and 2; no Phase 0 note yet (offer one).
 
-Next after the merge: Phase 2 (chunking + embeddings) on branch `phase-2-chunking-embeddings`.
+**Phase 2 built** on branch `phase-2-chunking-embeddings` (Jan 1, 2027), **not merged, not pushed**:
+waiting for the person's OK. 150 tests green at `2c5dca9`. Full walkthrough:
+`docs/phases/phase-2-chunking-embeddings.md`; decisions D15-D22.
+- Pipeline: `IngestionQueue` (1 worker; event, startup requeue, 30 s sweep) -> `Ingestor` (claim,
+  Tika, `chunkPages`, embed by 20, upsert, READY/FAILED + `DocumentProcessed`). Only
+  `DocumentProcessing` changes a document's status. `ChunkSearch` is Phase 3's entry point.
+- New endpoints: POST /documents/{id}/retry (202/404/409; not in DESIGN.md, tell the person),
+  GET /notifications, GET /notifications/stream (SSE, Bearer header, `Last-Event-ID`, 429 over 5).
+- Migrations V3 (chunks, HNSW, failure_reason) and V4 (notifications).
+- `GEMINI_API_KEY` is required unless `EMBEDDING_PROVIDER=fake` (tests use fake via surefire).
+- Real Gemini run done Jan 1, 2027 (note, section 8): batches of 20, 768 dims, normalized. Still unknown:
+  free-tier RPM/TPM/RPD (read them in AI Studio), the maximum batch size, a real 429, real class files.
+- Smoke-tested once: packaged jar, throwaway Postgres, fake embedder, 20-page PDF, `curl -N`.
+- VS Code shares `target/` with Maven and can break a build (P2-01): build in a copy if it happens.
+- `.env` exists with both secrets; V2-V4 are applied to the Compose DB, so **V1-V4 are frozen**. It holds 3 test
+  documents of asha@example.com. Still to do by the person: read the limits in AI Studio.
+
+Next: merge after approval, then Phase 3 (RAG chat + frontend start).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
@@ -186,6 +201,6 @@ Claude updates this section and docs/GLOSSARY.md at the end of each piece (the p
 - Check tools: `java -version`, `mvn -v`, `docker compose version`
 - Start local services (repo root): `docker compose up -d --wait`; status: `docker compose ps`;
   stop: `docker compose down` (never `down -v` unless you mean to delete the database volume)
-- Run the app (needs `JWT_SECRET`, from `.env`): `cd backend && set -a; source ../.env; set +a &&
+- Run the app (needs `JWT_SECRET` and `GEMINI_API_KEY` from `.env`): `cd backend && set -a; source ../.env; set +a &&
   java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`;
   check: `curl -i http://localhost:8080/health`
