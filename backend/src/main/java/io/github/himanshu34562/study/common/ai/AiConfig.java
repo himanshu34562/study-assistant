@@ -14,7 +14,8 @@ class AiConfig {
         return switch (properties.provider()) {
             case FAKE -> new FakeEmbedder();
             case GEMINI -> new GeminiEmbedder(new GeminiClient(gemini, properties.timeout()), properties.model(),
-                    new Retrier(properties.retry(), Thread::sleep));
+                    new Retrier(properties.retry(), Thread::sleep),
+                    new Retrier(properties.queryRetry(), Thread::sleep));
         };
     }
 

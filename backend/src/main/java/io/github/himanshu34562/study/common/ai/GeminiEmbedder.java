@@ -19,21 +19,23 @@ final class GeminiEmbedder implements EmbeddingProvider {
     private final GeminiClient gemini;
     private final String model;
     private final Retrier retrier;
+    private final Retrier queryRetrier;
 
-    GeminiEmbedder(GeminiClient gemini, String model, Retrier retrier) {
+    GeminiEmbedder(GeminiClient gemini, String model, Retrier retrier, Retrier queryRetrier) {
         this.gemini = gemini;
         this.model = model;
         this.retrier = retrier;
+        this.queryRetrier = queryRetrier;
     }
 
     @Override
     public List<float[]> embed(List<String> texts) {
-        return embedPrefixed(texts.stream().map(text -> "title: none | text: " + text).toList());
+        return embedPrefixed(texts.stream().map(text -> "title: none | text: " + text).toList(), retrier);
     }
 
     @Override
     public float[] embedQuery(String question) {
-        return embedPrefixed(List.of("task: search result | query: " + question)).getFirst();
+        return embedPrefixed(List.of("task: search result | query: " + question), queryRetrier).getFirst();
     }
 
     @Override
@@ -46,8 +48,8 @@ final class GeminiEmbedder implements EmbeddingProvider {
         return model + "-" + DIMENSIONS;
     }
 
-    private List<float[]> embedPrefixed(List<String> texts) {
-        return texts.isEmpty() ? List.of() : retrier.call(() -> callOnce(texts));
+    private List<float[]> embedPrefixed(List<String> texts, Retrier patience) {
+        return texts.isEmpty() ? List.of() : patience.call(() -> callOnce(texts));
     }
 
     private List<float[]> callOnce(List<String> texts) {

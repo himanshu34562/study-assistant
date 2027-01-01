@@ -50,6 +50,10 @@ app:
       max-attempts: 6
       initial-delay: 2s
       max-delay: 65s      # asked to wait longer than this -> give up, the document is marked FAILED
+    query-retry:          # a question: someone is waiting
+      max-attempts: 2
+      initial-delay: 1s
+      max-delay: 3s
   chat:
     provider: ${CHAT_PROVIDER:gemini}       # gemini, or fake (canned answers)
     model: gemini-3.5-flash-lite

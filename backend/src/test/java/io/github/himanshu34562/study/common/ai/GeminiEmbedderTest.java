@@ -30,7 +30,8 @@ class GeminiEmbedderTest {
     void startServer() throws IOException {
         server = new GeminiServer();
         embedder = new GeminiEmbedder(server.client(), "gemini-embedding-2",
-                new Retrier(new RetrySettings(3, Duration.ofSeconds(2), Duration.ofSeconds(65)), slept::add));
+                new Retrier(new RetrySettings(3, Duration.ofSeconds(2), Duration.ofSeconds(65)), slept::add),
+                new Retrier(new RetrySettings(1, Duration.ofSeconds(1), Duration.ofSeconds(3)), slept::add));
     }
 
     @AfterEach

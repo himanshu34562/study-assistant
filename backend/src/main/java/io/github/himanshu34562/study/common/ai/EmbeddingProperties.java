@@ -9,8 +9,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-/** The app.embedding block: which provider and model to use, and how to retry. */
+/**
+ * The app.embedding block: which provider and model to use, and how to retry: patiently for
+ * documents, quickly (queryRetry) for a question, because someone is waiting for the answer.
+ */
 @Validated
 @ConfigurationProperties("app.embedding")
 record EmbeddingProperties(@NotNull AiProvider provider, @NotBlank String model, @NotNull Duration timeout,
-        @NotNull @Valid RetrySettings retry) {}
+        @NotNull @Valid RetrySettings retry, @NotNull @Valid RetrySettings queryRetry) {}
