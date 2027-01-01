@@ -27,5 +27,19 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    # Rate limits and the answer cache. Nothing here must survive a restart, so no volume.
+    image: redis:7-alpine
+    # At 32 MB it drops the keys that expire soonest instead of refusing writes.
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "volatile-ttl", "--save", ""]
+    ports:
+      - "127.0.0.1:6379:6379"
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   pgdata:
