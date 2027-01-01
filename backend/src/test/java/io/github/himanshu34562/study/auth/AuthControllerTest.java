@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import io.github.himanshu34562.study.common.SecurityConfig;
 
 /**
- * Web slice: real Spring MVC, Jackson and validation; SignupService is a mock, so no database.
+ * Web slice: real Spring MVC, Jackson and validation; the services are mocks, so no database.
  * Checks the HTTP contract: status codes, JSON shape, and that bad input never reaches the service.
  */
 @WebMvcTest(AuthController.class)
@@ -35,6 +35,9 @@ class AuthControllerTest {
 
     @MockitoBean
     private SignupService signupService;
+
+    @MockitoBean
+    private LoginService loginService;
 
     @Test
     void signupReturns201WithIdAndEmail() {
@@ -145,5 +148,57 @@ class AuthControllerTest {
         assertThat(mvc.post().uri("/auth/signup").contentType(MediaType.APPLICATION_JSON))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void loginReturnsABearerToken() {
+        given(loginService.login("asha@example.com", "correct horse battery"))
+                .willReturn(new TokenService.AccessToken("header.payload.signature", 3600));
+
+        assertThat(mvc.post().uri("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "asha@example.com", "password": "correct horse battery"}
+                        """))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson().isStrictlyEqualTo("""
+                        {"accessToken": "header.payload.signature", "tokenType": "Bearer", "expiresIn": 3600}
+                        """);
+    }
+
+    @Test
+    void failedLoginIs401WithOneMessageForEveryCause() {
+        given(loginService.login(anyString(), anyString())).willThrow(new InvalidCredentialsException());
+
+        assertThat(mvc.post().uri("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "asha@example.com", "password": "wrong password"}
+                        """))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasHeader("WWW-Authenticate", "Bearer")
+                .bodyJson().isLenientlyEqualTo("""
+                        {"status": 401, "title": "Login failed",
+                         "detail": "Invalid email or password.", "instance": "/auth/login"}
+                        """);
+    }
+
+    @Test
+    void loginWithBlankFieldsIs400AndNeverReachesTheService() {
+        assertThat(mvc.post().uri("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"email": "", "password": ""}
+                        """))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson().isLenientlyEqualTo("""
+                        {"errors": [
+                          {"field": "email", "message": "must not be blank"},
+                          {"field": "password", "message": "must not be blank"}
+                        ]}
+                        """);
+
+        then(loginService).shouldHaveNoInteractions();
     }
 }

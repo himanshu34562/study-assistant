@@ -15,9 +15,11 @@ import jakarta.validation.Valid;
 class AuthController{
 
     private final SignupService signupService;
+    private final LoginService loginService;
 
-    AuthController(SignupService signupService) {
+    AuthController(SignupService signupService, LoginService loginService) {
         this.signupService = signupService;
+        this.loginService = loginService;
     }
 
     // POST /auth/signup. @RequestBody: JSON -> SignupRequest (Jackson). @Valid: rules checked
@@ -29,5 +31,12 @@ class AuthController{
         // Map to the response DTO: the User (with its hash) never leaves this method.
         // No Location header yet: there is no GET for a user until /me in 1g.
         return new SignupResponse(user.id(), user.email());
+    }
+
+    // POST /auth/login -> 200 with a bearer token. Wrong email or password -> InvalidCredentialsException
+    // -> 401 (AuthExceptionHandler), the same answer for both.
+    @PostMapping("/login")
+    TokenResponse login(@Valid @RequestBody LoginRequest request) {
+        return TokenResponse.bearer(loginService.login(request.email(), request.password()));
     }
 }
