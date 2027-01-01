@@ -173,7 +173,7 @@ Moved out of `warmup` in Phase 2: `Chunk`, `TextChunker` to `ingestion`; `Embedd
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
 Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
 person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
-Phase notes exist for Phases 1 and 2; no Phase 0 note yet (offer one).
+Phase notes exist for Phases 1 to 3; no Phase 0 note yet (offer one).
 
 **Phase 2 done** and merged into `main` (Jan 1, 2027; merge commit `ed1cd7c`). The person approved the
 merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
@@ -184,7 +184,7 @@ merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
 - New endpoints: POST /documents/{id}/retry (202/404/409; not in DESIGN.md, tell the person),
   GET /notifications, GET /notifications/stream (SSE, Bearer header, `Last-Event-ID`, 429 over 5).
 - Migrations V3 (chunks, HNSW, failure_reason) and V4 (notifications).
-- `GEMINI_API_KEY` is required unless `EMBEDDING_PROVIDER=fake` (tests use fake via surefire).
+- `GEMINI_API_KEY` is required unless `EMBEDDING_PROVIDER=fake` and `CHAT_PROVIDER=fake` (tests use fake via surefire).
 - Real Gemini run done Jan 1, 2027 (note, section 8): batches of 20, 768 dims, normalized. Still unknown:
   free-tier RPM/TPM/RPD (read them in AI Studio), the maximum batch size, a real 429, real class files.
 - Smoke-tested once: packaged jar, throwaway Postgres, fake embedder, 20-page PDF, `curl -N`.
@@ -192,11 +192,28 @@ merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
 - `.env` exists with both secrets; V2-V4 are applied to the Compose DB, so **V1-V4 are frozen**. It holds 3 test
   documents of asha@example.com. Still to do by the person: read the limits in AI Studio.
 
-Next: Phase 3 (RAG chat + frontend start).
+Pushed Jan 1, 2027; the first CI run passed on `f4d1cc8`.
+
+**Phase 3 built** on branch `phase-3-rag-chat` (Jan 1, 2027), **not merged, not pushed**: waiting for the
+person's OK. 177 backend + 4 frontend tests green at `d1c38e5`. Full walkthrough:
+`docs/phases/phase-3-rag-chat.md`; decisions D23-D31; difficulties P3-01, P3-02.
+- `POST /chat`, `GET /conversations[/{id}]`, `GET /search`. `ChatService`: user limit, answer cache (first
+  questions), 6 passages, `RagPrompt`, model, citations checked, stored. Raise `RagPrompt.VERSION` with the prompt.
+- Chat models: `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` (the person's choice; **may be shut
+  down from May 7, 2027**). `chat(messages)` has no tools parameter yet: Phase 4 adds it.
+- Redis: `common.limit` (token bucket, Lua) and `chat.AnswerCache`. The app works without Redis.
+  Limits in `application.yml` are guesses until the person reads the real ones in AI Studio.
+- Migrations V5 (content_hash) and V6 (conversations): NOT yet applied to the Compose DB.
+- Frontend: Vite + React in `frontend/`, dev server proxies `/api` to 8080 (`BACKEND_URL` overrides).
+- Evaluation: `scripts/eval/run.py`. 32/32 on an easy synthetic set: say so, never claim "100% accuracy".
+- Infra to do by the person: add `redis` to compose.yaml (block in the note, section 8), run the app.
+
+Next: merge after approval, then an evaluation set from real class PDFs, then Phase 4 (agent tools).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
-- Build and test: `cd backend && mvn verify`
+- Build and test: `cd backend && mvn verify`; frontend: `cd frontend && npm test && npm run build`
+- Web page: `cd frontend && npm run dev`, then http://localhost:5173 (backend must run)
 - Check tools: `java -version`, `mvn -v`, `docker compose version`
 - Start local services (repo root): `docker compose up -d --wait`; status: `docker compose ps`;
   stop: `docker compose down` (never `down -v` unless you mean to delete the database volume)

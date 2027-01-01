@@ -48,3 +48,19 @@ The rejected alternatives are in `docs/phases/phase-2-chunking-embeddings.md`, s
 | D20 | 2027-01-01 | `POST /documents/{id}/retry`, not in DESIGN.md | Otherwise a document that failed on a used-up quota must be uploaded again |
 | D21 | 2027-01-01 | Notification saved in the READY/FAILED transaction, pushed after the commit | Status and notification can't disagree |
 | D22 | 2027-01-01 | SSE streams end at token expiry, at most 5 per user, heartbeat every 15 s, replay by `Last-Event-ID` | A connection must not outlive the login; bounded resources; nothing missed in a reconnect |
+
+## Phase 3 (RAG chat + frontend)
+
+The rejected alternatives are in `docs/phases/phase-3-rag-chat.md`, section 4.
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D23 | 2027-01-01 | Chat model `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` (the person's choice) | Both tested with the real key; 2.5 is closed to new users. 3.1 may be shut down from 2027-05-07: replace it before |
+| D24 | 2027-01-01 | `generateContent`, not Google's newer Interactions API | Works and keeps the conversation on our side; only `GeminiChat` would change |
+| D25 | 2027-01-01 | `ChatProvider.chat(messages)` without the `tools` parameter of DESIGN.md until Phase 4 | Nothing uses it yet |
+| D26 | 2027-01-01 | `[n]` citations in the text, checked against the passages, stored with a copy of filename, page and text | An invented source can't be shown; old answers keep their evidence |
+| D27 | 2027-01-01 | Embedding cache = the `chunks` table, found by content hash | No second copy of the vectors |
+| D28 | 2027-01-01 | Redis only for rate limits and the answer cache; the app works without it | A helper must not become a single point of failure |
+| D29 | 2027-01-01 | Answer cache key = user + library version + prompt version + question, 1 day; first questions only | No deleting on changes; follow-ups depend on their history |
+| D30 | 2027-01-01 | Frontend without UI library, router or Markdown; token in `sessionStorage`; Vite proxy instead of CORS | Small enough to learn; text is never inserted as HTML |
+| D31 | 2027-01-01 | Evaluation on synthetic notes first, results in `results/` | Nothing private goes to Google. Too easy (100%): a set from real class notes must follow |

@@ -12,6 +12,30 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ---
 
+## Phase 3: RAG chat + frontend start
+
+<a id="p3-02"></a>
+### P3-02: Correct yes/no answers came back without a source
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** In the first evaluation run, 2 of 32 answers had no citation. Both were correct and the right page was the first search result, e.g. "No, a composite index on (a, b) does not help a query that filters only on b."
+- **Root cause:** Not proven. Both were short yes/no answers, and the prompt said only "after every claim, cite the source".
+- **Fix:** `d1c38e5`: the prompt now says that one-sentence and yes/no answers need a citation too. The next run had 32 of 32. That is one run on the same questions, so it is a good sign, not proof.
+- **What I learned:** A prompt is code without a compiler. Only a fixed set of questions shows whether a change helped.
+- **How to avoid it:** Run `scripts/eval/run.py` after every prompt or model change, and raise `RagPrompt.VERSION` so that old cached answers are not used.
+- **Interview-story angle:** My evaluation found a citation gap that reading a few good answers would have missed.
+
+<a id="p3-01"></a>
+### P3-01: A model in Google's list could not be used
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** While choosing a fallback model, `gemini-2.5-flash-lite` was in the API's model list and Google's docs call it "not deprecated", but a request gave HTTP 404: "This model models/gemini-2.5-flash-lite is no longer available to new users." `gemini-3.8-flash` gave 503 "This model is currently experiencing high demand" in both tries.
+- **Root cause:** The list shows what exists, not what this key may use. Popular models can also be overloaded.
+- **Fix:** Tried every candidate with a real question before choosing. The main model is `gemini-3.5-flash-lite`, the fallback `gemini-3.1-flash-lite`; both names are settings.
+- **What I learned:** Documentation and model lists are hints. One real call is the proof.
+- **How to avoid it:** Test a model with our own key before putting it into the settings. Check Google's shutdown dates: 3.1 may end from May 7, 2027.
+- **Interview-story angle:** I checked an external service's promises with real calls, and designed for a model that disappears or is busy.
+
+---
+
 ## Phase 2: chunking + embeddings
 
 <a id="p2-03"></a>
@@ -281,7 +305,9 @@ There is no Phase 0 note yet, so these entries are linked only from here.
 None of these has happened yet. "Plan" is what we intend to do. Phase 2 built the retry with backoff
 (R01), small batches with saved progress (R03), empty-text detection (R04), limits on text and time
 (R05), the requeue at startup (R06), heartbeats and replay (R08) and the `embedding_model` filter (R09).
-A first run against real Gemini with two small generated PDFs hit none of these problems. Real class
+Phase 3 added our own rate limit and a fallback model (R01), vector reuse (R02), the stream read with
+`fetch` (R07), reconnects in the browser (R08), the evaluation set (R10) and the file-size check before
+an upload (R11). A first run against real Gemini with two small generated PDFs hit none of these problems. Real class
 files and real rate limits are still untested, so the risks stay listed.
 
 | ID | Phase | Risk | Why we expect it | Plan | Status |
