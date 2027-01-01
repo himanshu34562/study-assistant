@@ -2,13 +2,27 @@
 
 @WORKING_STYLE.md
 
-The file above is the standing rule set for every session. The short version: **the person types
-all the code, you teach.** Do not create or edit files unless they ask. After they say "typed",
-you may edit their files to add comments and to fix real bugs (report each fix; no other logic
-changes). Explain first, give one small piece, name the file, give the build/run command and the
-expected output, then wait. Each piece also lists its new terms by source (language, standard
-library, third-party library, ours; see WORKING_STYLE.md rule 9), and they go into
-`docs/GLOSSARY.md`.
+## Current workflow (since Jan 1, 2027; overrides WORKING_STYLE.md rules 1, 2 and its "Loop for every piece")
+The person has a resume deadline and no longer types the code.
+1. Claude builds each phase: writes code, edits files, runs builds, writes and runs unit and
+   integration tests, fixes failures. One branch per phase, clear commits, stop after each phase
+   for the person's OK. Never push without asking.
+2. Keep the piece-by-piece structure (one file or function at a time, phase plan from
+   docs/DESIGN.md) so the notes match how the code is split.
+3. After every phase write a detailed note `docs/phases/phase-N-<name>.md`: what was built and why,
+   design choices and rejected alternatives, file-by-file walkthrough, how classes connect,
+   library calls and annotations explained simply, build/run/test with expected output, known
+   limitations, 3-5 interview questions with answers. The person must be able to learn the phase
+   from the note alone.
+4. Keep docs/DECISIONS.md, README.md and this file updated. Benchmarks real, with machine,
+   environment and commit. Never invent results.
+5. Infra is the person's: creating or configuring the database, `.env` files and secrets, Docker
+   Compose setup, splitting into services, cloud deploy. Guide step by step with exact commands
+   and expected output, then wait for "done" or pasted errors. Never do these silently.
+   (Testcontainers in tests is testing, not infra.)
+6. If a resume claim can't be backed by code or a real benchmark, say so and suggest honest wording.
+7. Ask, don't guess, when something is ambiguous.
+The term-source habit (rule 9) continues inside the phase notes; docs/GLOSSARY.md is updated per phase.
 
 ## What this project is
 An AI study assistant. The user uploads class PDFs and PPTs, chats with them (RAG with source
@@ -86,7 +100,7 @@ Each phase ends with tests, a 3-question quiz (wait for answers) and a merge aft
 
 ## Current status
 **Phase 0 done** and merged into `main` (merge commit `3efd573`, Dec 25, 2026; `main` was created
-at the first commit `b6e9133` because the repo had started on `phase-0-setup`). No git remote yet.
+at the first commit `b6e9133` because the repo had started on `phase-0-setup`). Remote `origin` = https://github.com/himanshu34562/study-assistant (public, HTTPS; `main` pushed Dec 25, 2026).
 `mvn verify` on `main`: 35 tests, all green. Quiz taken; weak spot to revisit in Phase 1: mock
 (Mockito, scripted answers, no SQL) vs Testcontainers (real throwaway database).
 
@@ -117,17 +131,47 @@ What exists (details in git history and docs/GLOSSARY.md):
 - Single readings on this laptop, not benchmarks: app starts in about 3.5 s; about 158 MB RSS idle
   without JDBC, about 195 MB with it (-Xmx256m); Compose Postgres about 42-49 MiB idle.
 
-Known issues to fix in Phase 1: Mockito's dynamic-agent warning in tests (register Mockito as a
-javaagent via a surefire argLine).
+**Phase 1 built** on branch `phase-1-auth-upload` (pieces 1a-1k, 15 commits `70a3322`..`2afc7f8`,
+last code commit `2afc7f8`), **waiting for the person's review, quiz and OK before merging**. Not pushed.
+`mvn verify`: 104 tests green. Full walkthrough: `docs/phases/phase-1-auth-upload.md`; decisions D1-D14
+in `docs/DECISIONS.md`; README.md created.
+- Endpoints: POST /auth/signup (201/400/409), POST /auth/login (200 token / one 401 for every
+  failure, BCrypt always runs via a dummy hash), GET /me, POST /documents (multipart `file`, 202 +
+  Location; 400/413/415), GET /documents?limit&before (keyset, newest first), GET /documents/{id}
+  (404 if not yours). All errors RFC 9457; 401 from the filter chain carries `WWW-Authenticate:
+  Bearer` or `Bearer error="invalid_token"`.
+- Added libs: Flyway 12.4.0 (+ `flyway-database-postgresql`), `-validation`, `-security`,
+  `-security-test` (without it Boot 4 @WebMvcTest runs no security), `-security-oauth2-resource-server`,
+  Spring Modulith 2.1.3 BOM (`spring-modulith-api`, `-starter-test`). Surefire: Mockito javaagent,
+  `-Xshare:off -Xmx256m`, env `JWT_SECRET` (test value), `app.storage.dir=target/test-uploads`.
+- Migrations: V1 users (applied to the Compose DB, checksum 395801617: **frozen**, never edit);
+  V2 documents (NOT yet applied to the Compose DB; runs at the next app start, then frozen too).
+- Config: `app.jwt.secret: ${JWT_SECRET}` (no default, >= 32 chars, validated at startup; a bad
+  value fails startup and Boot prints it), issuer `study-assistant`, ttl 60m; `app.storage.dir:
+  ${STORAGE_DIR:./data/uploads}`; multipart 25MB/26MB. `.env.example` committed, `.env` gitignored.
+- Modules: `auth` uses `common` (JwtProperties, `common.validation` via `@NamedInterface`);
+  `documents` uses only Spring's `Jwt` (no auth classes). `ModularityTest` enforces it (checked to
+  fail without the named interface). `DocumentUploaded` event has no listener yet (Phase 2).
+- Test catches: `jwt.getIssuer()` fails for a non-URL issuer (use `getClaimAsString("iss")`);
+  `MultipartBodyBuilder` needs reactive-streams (use `LinkedMultiValueMap` + `HttpEntity`).
+- CI: `.github/workflows/ci.yml` (checkout@v7, setup-java@v6 temurin 21 + maven cache,
+  `mvn -B verify`, upload-artifact@v7 on failure). Has never run: needs a push (ask first).
+- Infra still to do by the person (guide, don't do): create `.env` with `JWT_SECRET`, start
+  Compose, run the real app (applies V2), smoke test with curl (commands in the phase note,
+  section 8). Compose DB holds dev user asha@example.com / "correct horse battery".
+- If the Compose DB is down, the app fails at startup (Flyway runs first).
+- Single readings, not benchmarks: BCrypt strength 10 about 120 ms/hash, strength 4 about 2 ms.
+- Phase 1 remaining (1l): the person reads the note, 3-question quiz (wait for answers), merge after
+  OK, push only when asked.
 
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
-Working habits: the person types all code, including tests (Claude gives the code; since
-Dec 25, 2026); term sources per piece (WORKING_STYLE.md rule 9), docs/GLOSSARY.md covers Phase 0.
+Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
+person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
+Phase notes: `docs/phases/phase-1-auth-upload.md` exists; no Phase 0 note yet (offer one).
 
-Next: Phase 1 (auth + upload) on branch `phase-1-auth-upload`, created from `main`. Start with
-the Phase 1 plan from docs/DESIGN.md and wait for the person's OK.
+Next after the merge: Phase 2 (chunking + embeddings) on branch `phase-2-chunking-embeddings`.
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
@@ -135,5 +179,6 @@ Claude updates this section and docs/GLOSSARY.md at the end of each piece (the p
 - Check tools: `java -version`, `mvn -v`, `docker compose version`
 - Start local services (repo root): `docker compose up -d --wait`; status: `docker compose ps`;
   stop: `docker compose down` (never `down -v` unless you mean to delete the database volume)
-- Run the app: `cd backend && java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`;
+- Run the app (needs `JWT_SECRET`, from `.env`): `cd backend && set -a; source ../.env; set +a &&
+  java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`;
   check: `curl -i http://localhost:8080/health`

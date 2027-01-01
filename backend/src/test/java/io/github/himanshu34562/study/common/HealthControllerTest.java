@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * That lets us test the 503 path without breaking a real database.
  */
 @WebMvcTest(HealthController.class)
+@Import({SecurityConfig.class, JwtConfig.class})  // @WebMvcTest doesn't load @Configuration classes itself
 class HealthControllerTest {
 
     @Autowired
@@ -50,8 +52,26 @@ class HealthControllerTest {
                 .bodyJson().isLenientlyEqualTo("{\"status\":\"DOWN\",\"database\":\"DOWN\"}");
     }
 
+        @Test
+    void wrongMethodIs405ProblemDetail() {
+        // /health only accepts GET; Spring answers 405 in the standard error shape.
+        assertThat(mvc.post().uri("/health"))
+                .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().isLenientlyEqualTo("{\"status\":405,\"title\":\"Method Not Allowed\"}");
+    }
+
     @Test
-    void unknownPathIs404() {
-        assertThat(mvc.get().uri("/nope")).hasStatus(HttpStatus.NOT_FOUND);
+    void unknownPathWithoutTokenIs401ProblemDetail() {
+        // Secure by default: without a token even unknown paths are 401, so an anonymous
+        // caller can't probe which URLs exist.
+        assertThat(mvc.get().uri("/nope"))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasHeader("WWW-Authenticate", "Bearer")
+                .bodyJson().isLenientlyEqualTo("""
+                        {"status": 401, "title": "Unauthorized",
+                         "detail": "Sign in to use this endpoint.", "instance": "/nope"}
+                        """);
     }
 }

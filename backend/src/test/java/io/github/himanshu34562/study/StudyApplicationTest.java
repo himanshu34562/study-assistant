@@ -2,6 +2,13 @@ package io.github.himanshu34562.study;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.UUID;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Transactional;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,4 +58,20 @@ class StudyApplicationTest {
 
         assertThat(health).isEqualTo(new HealthController.Health("UP", "UP"));
     }
+        @Test
+    @Transactional  // rolled back at the end: the shared test database stays clean
+    void usersTableRejectsTheSameEmailInAnotherCase() {
+        // RETURNING id hands back the id Postgres generated with uuidv7().
+        UUID id = jdbc.queryForObject(
+                "INSERT INTO users (email, password_hash) VALUES (?, ?) RETURNING id",
+                UUID.class, "Asha@Example.com", "not-a-real-hash");
+        assertThat(id.version()).isEqualTo(7);
+
+        // Same email, different capitals: the lower(email) unique index must reject it.
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO users (email, password_hash) VALUES (?, ?)",
+                "asha@example.com", "not-a-real-hash"))
+                .isInstanceOf(DuplicateKeyException.class);
+    }
+
 }
