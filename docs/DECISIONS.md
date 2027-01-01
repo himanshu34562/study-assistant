@@ -65,3 +65,4 @@ The rejected alternatives are in `docs/phases/phase-3-rag-chat.md`, section 4.
 | D30 | 2027-01-01 | Frontend without UI library, router or Markdown; token in `sessionStorage`; Vite proxy instead of CORS | Small enough to learn; text is never inserted as HTML |
 | D31 | 2027-01-01 | Evaluation on synthetic notes first, results in `results/` | Nothing private goes to Google. Too easy (100%), so a real lecture followed the same day: hit@1 29/34, hit@3 34/34 |
 | D32 | 2027-01-01 | Embedding limits: 100 texts a minute in total, documents 50 + 20 burst, questions 20 + 10 burst | AI Studio: 100 RPM, 30K TPM, 1,000 RPD, and every text counts (P3-03) |
+| D33 | 2027-01-01 | Chat limit stays 10 a minute + burst 5, for each model | AI Studio: 15 RPM, 250K TPM, 500 RPD for each of the two models, so 10 + 5 is exactly the most we may send |

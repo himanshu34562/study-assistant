@@ -203,7 +203,7 @@ person's OK. 179 backend + 4 frontend tests green at `9f84a45`. Full walkthrough
   down from May 7, 2027**). `chat(messages)` has no tools parameter yet: Phase 4 adds it.
 - Redis: `common.limit` (token bucket, Lua) and `chat.AnswerCache`. The app works without Redis.
   Embedding free tier (AI Studio, Jan 1, 2027): 100 RPM, 30K TPM, 1,000 RPD; **every text in a batch is one
-  request**. The chat models' limits are still guesses.
+  request**. Each chat model: 15 RPM, 250K TPM, 500 RPD.
 - Migrations V5 (content_hash) and V6 (conversations): NOT yet applied to the Compose DB.
 - Frontend: Vite + React in `frontend/`, dev server proxies `/api` to 8080 (`BACKEND_URL` overrides).
 - Evaluation: `scripts/eval/run.py`. Real lecture (34 questions): hit@1 29, hit@3 34, pictures not

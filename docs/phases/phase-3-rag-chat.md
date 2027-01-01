@@ -263,7 +263,8 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 - **The evaluation is small**: one real lecture and one easy synthetic set (section 7).
 - **Pictures and diagrams are not read**, only text. Formulas lose their layout.
 - **1,000 embedded texts a day** is the free limit, and every chunk and every question counts as one. A
-  document of 500 chunks uses half of it. The limits of the two chat models are still guesses.
+  document of 500 chunks uses half of it. Each chat model allows 15 requests a minute and
+  500 a day (AI Studio, 2027-01-01). Our limiter stays within the 15, but nothing counts the daily limits.
 - **The answer appears all at once.** Streaming it word by word is not built.
 - **A citation shows where a claim should come from, not that it is right.** Nothing checks that the
   passage supports the sentence. An answer without any source is possible and not marked.

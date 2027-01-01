@@ -47,7 +47,8 @@ app:
     heartbeat: 15s          # a comment line on every open SSE stream
   # Google doesn't publish the free-tier limits; AI Studio shows them per account. For
   # gemini-embedding-2 on 2027-01-01: 100 requests and 30K tokens per minute, 1,000 requests per day,
-  # where every text in a batch is one request. The chat models' limits are still a guess.
+  # where every text in a batch is one request. Each of the two chat
+  # models: 15 requests and 250K tokens per minute, 500 requests per day.
   limits:
     user: { per-minute: 10, burst: 5 }      # chat questions and searches of one user
   gemini:
@@ -75,7 +76,7 @@ app:
     fallback-model: gemini-3.1-flash-lite   # replace before May 7, 2027: Google may shut it down then
     timeout: 20s
     max-output-tokens: 2048
-    limit: { per-minute: 10, burst: 5 }     # for each model; a guess
+    limit: { per-minute: 10, burst: 5 }     # for each model; together at most Google's 15 in any minute
     retry:                # someone is waiting: one quick retry, then the fallback model
       max-attempts: 2
       initial-delay: 1s
