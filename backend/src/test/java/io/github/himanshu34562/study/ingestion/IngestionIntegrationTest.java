@@ -72,9 +72,10 @@ class IngestionIntegrationTest {
 
         assertThat(awaitFinished(id).get("status").asString()).isEqualTo("READY");
 
-        List<ChunkHit> hits = search.search(me(), "how does photosynthesis use sunlight", 3);
+        List<Passage> hits = search.search(me(), "how does photosynthesis use sunlight", 3);
         assertThat(hits.getFirst().page()).isEqualTo(14);
         assertThat(hits.getFirst().documentId()).isEqualTo(id);
+        assertThat(hits.getFirst().filename()).isEqualTo("lecture.pdf");
         assertThat(jdbc.queryForObject("SELECT count(DISTINCT page) FROM chunks WHERE document_id = ?",
                 Integer.class, id)).isEqualTo(20);
     }
@@ -87,6 +88,23 @@ class IngestionIntegrationTest {
 
         token = newUserToken();
         assertThat(search.search(me(), "tcp handshake", 3)).isEmpty();
+    }
+
+    @Test
+    void searchEndpointChecksItsParametersAndTheToken() throws Exception {
+        upload("dns.pdf", SampleFiles.pdf("dns turns names into addresses"));
+        await().atMost(Duration.ofSeconds(30)).until(() -> search.search(me(), "dns", 1).size() == 1);
+
+        JsonNode hits = body(get("/search?q=dns names&k=1"));
+        assertThat(hits.get(0).get("text").asString()).isEqualTo("dns turns names into addresses");
+        assertThat(hits.get(0).get("page").asInt()).isEqualTo(1);
+        assertThat(get("/search?q= ")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/search?q=x&k=21")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/search?q=x").exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult get(String uri) {
+        return mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange();
     }
 
     @Test

@@ -34,24 +34,32 @@ class ChunkRepository {
         for (int i = 0; i < chunks.size(); i++) {
             Chunk c = chunks.get(i);
             rows.add(new Object[] {documentId, c.index(), c.page(), c.start(), c.end(), c.text(),
-                    toVectorText(vectors.get(i)), model});
+                    toVectorText(vectors.get(i)), model, Sha256.hex(c.text())});
         }
         jdbc.batchUpdate("""
                 INSERT INTO chunks (document_id, chunk_index, page, start_offset, end_offset, content,
-                                    embedding, embedding_model)
-                VALUES (?, ?, ?, ?, ?, ?, ?::vector, ?)
+                                    embedding, embedding_model, content_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?::vector, ?, ?)
                 ON CONFLICT (document_id, chunk_index) DO UPDATE SET
                     page = excluded.page, start_offset = excluded.start_offset,
                     end_offset = excluded.end_offset, content = excluded.content,
-                    embedding = excluded.embedding, embedding_model = excluded.embedding_model""", rows);
+                    embedding = excluded.embedding, embedding_model = excluded.embedding_model,
+                    content_hash = excluded.content_hash""", rows);
     }
 
-    /** index -> text of the chunks already embedded with this model: a retry can skip them. */
-    Map<Integer, String> findStored(UUID documentId, String model) {
-        Map<Integer, String> stored = new HashMap<>();
-        jdbc.query("SELECT chunk_index, content FROM chunks WHERE document_id = ? AND embedding_model = ?",
-                rs -> { stored.put(rs.getInt("chunk_index"), rs.getString("content")); }, documentId, model);
-        return stored;
+    /**
+     * content hash -> vector, for texts already embedded with this model in any document. Another
+     * user's rows count too: whoever asks has the text already, and only numbers derived from it
+     * come back.
+     */
+    Map<String, float[]> findVectors(String model, Collection<String> hashes) {
+        Map<String, float[]> known = new HashMap<>();
+        jdbc.query("""
+                SELECT DISTINCT ON (content_hash) content_hash, embedding::text AS vector
+                FROM chunks WHERE content_hash = ANY (?) AND embedding_model = ?""",
+                rs -> { known.put(rs.getString("content_hash"), fromVectorText(rs.getString("vector"))); },
+                hashes.toArray(String[]::new), model);
+        return known;
     }
 
     /** Removes leftovers of an earlier run that produced more chunks. */
@@ -81,6 +89,15 @@ class ChunkRepository {
                         rs.getInt("chunk_index"), rs.getInt("page"), rs.getString("content"),
                         rs.getDouble("score")),
                 vector, documentIds.toArray(UUID[]::new), model, vector, k);
+    }
+
+    static float[] fromVectorText(String text) {
+        String[] numbers = text.substring(1, text.length() - 1).split(",");
+        float[] vector = new float[numbers.length];
+        for (int i = 0; i < vector.length; i++) {
+            vector[i] = Float.parseFloat(numbers[i]);
+        }
+        return vector;
     }
 
     // pgvector's text form: [0.1,0.2,...]. Cast with ::vector in SQL, so no extra library is needed.
