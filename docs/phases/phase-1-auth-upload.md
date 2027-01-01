@@ -217,7 +217,8 @@ Paths are under `backend/src/main/java/io/github/himanshu34562/study/` unless sh
     `Bearer error="invalid_token"` when a token was sent but rejected
     (`InvalidBearerTokenException`).
 - **`JwtProperties`**: record bound to `app.jwt` with `@ConfigurationProperties` + `@Validated`.
-  `secret` is `@NotBlank @Size(min = 32)` (HS256 needs at least 256 bits), plus `issuer` and
+  `secret` must have at least 32 characters (HS256 needs at least 256 bits; checked in the
+  constructor since Phase 2), plus `issuer` and
   `Duration ttl` ("60m" is parsed by Boot). `toString()` masks the secret, so it never lands in
   logs.
 - **`JwtConfig`**: `@EnableConfigurationProperties(JwtProperties.class)`.
@@ -488,8 +489,8 @@ Runs on GitHub after a push. It has not run yet, because nothing from this phase
 - **No virus scanning, no per-user quota, no delete endpoint yet.**
 - **Duplicate uploads are stored twice.** `sha256` is saved so Phase 2 can skip re-embedding,
   but storage isn't deduplicated.
-- **A short `JWT_SECRET` fails startup and prints the rejected value** in Boot's binding error
-  message. That's a risk only if the logs are shared.
+- **Fixed at the start of Phase 2:** a rejected `JWT_SECRET` used to be printed in Boot's startup
+  error. `JwtProperties` now checks it in its constructor ([P1-07](../DIFFICULTIES.md#p1-07)).
 - **Last page quirk:** when the final page is exactly full, `nextBefore` is set and the next
   request returns an empty page. This is normal for keyset paging without a count.
 - **413 then close: some clients report a reset, not the 413.** Tomcat closes the connection
@@ -515,7 +516,7 @@ Problems we hit in this phase, newest first. Each links to its entry in
 - [P1-10](../DIFFICULTIES.md#p1-10): missing library when building a multipart request in a test
 - [P1-09](../DIFFICULTIES.md#p1-09): reading the token issuer threw an exception
 - [P1-08](../DIFFICULTIES.md#p1-08): the laptop ran out of free memory and work stalled
-- [P1-07](../DIFFICULTIES.md#p1-07): a rejected `JWT_SECRET` is printed in the startup error (still open)
+- [P1-07](../DIFFICULTIES.md#p1-07): a rejected `JWT_SECRET` was printed in the startup error (fixed at the start of Phase 2)
 - [P1-06](../DIFFICULTIES.md#p1-06): all tests passed while the real app rejected everything
 - [P1-05](../DIFFICULTIES.md#p1-05): the app would not start because the database was down
 - [P1-04](../DIFFICULTIES.md#p1-04): the password length error named a field that doesn't exist

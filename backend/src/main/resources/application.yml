@@ -22,7 +22,7 @@ spring:
 # Our own settings (app.* is our namespace, bound to records with @ConfigurationProperties).
 app:
   jwt:
-    secret: ${JWT_SECRET}   # no default on purpose: missing -> startup fails (a public default could forge tokens)
+    secret: ${JWT_SECRET:}  # empty default on purpose: missing -> JwtProperties stops startup (a real default could forge tokens)
     issuer: study-assistant # "iss" claim; tokens from anyone else are rejected
     ttl: 60m                # token lifetime (decision D3)
   storage:

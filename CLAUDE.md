@@ -151,8 +151,8 @@ in `docs/DECISIONS.md`; README.md created.
   `-Xshare:off -Xmx256m`, env `JWT_SECRET` (test value), `app.storage.dir=target/test-uploads`.
 - Migrations: V1 users (applied to the Compose DB, checksum 395801617: **frozen**, never edit);
   V2 documents (NOT yet applied to the Compose DB; runs at the next app start, then frozen too).
-- Config: `app.jwt.secret: ${JWT_SECRET}` (no default, >= 32 chars, validated at startup; a bad
-  value fails startup and Boot prints it), issuer `study-assistant`, ttl 60m; `app.storage.dir:
+- Config: `app.jwt.secret: ${JWT_SECRET:}` (empty = startup fails; >= 32 chars, checked in
+  JwtProperties' constructor so the value is never printed: no annotations on secrets), issuer `study-assistant`, ttl 60m; `app.storage.dir:
   ${STORAGE_DIR:./data/uploads}`; multipart 25MB/26MB. `.env.example` committed, `.env` gitignored.
 - Modules: `auth` uses `common` (JwtProperties, `common.validation` via `@NamedInterface`);
   `documents` uses only Spring's `Jwt` (no auth classes). `ModularityTest` enforces it (checked to

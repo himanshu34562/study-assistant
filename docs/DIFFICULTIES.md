@@ -75,14 +75,14 @@ Every problem we hit while building this project, and the ones we expect next.
 - **Interview-story angle:** Working within 3.8 GiB made me budget memory for every process.
 
 <a id="p1-07"></a>
-### P1-07: A rejected `JWT_SECRET` is printed in the startup error (still open)
-- **Phase / Date:** 1 / 2026-12-27
-- **Problem:** With a secret that is too short, the app refuses to start, as intended, but prints it: `Property: app.jwt.secret`, `Value: "too-short"`, `Reason: size must be between 32 and 2147483647`. With no secret set, the value shown is the literal text `${JWT_SECRET}`.
+### P1-07: A rejected `JWT_SECRET` was printed in the startup error
+- **Phase / Date:** 1 / found 2026-12-27, fixed 2027-01-01 (first commit of Phase 2)
+- **Problem:** With a secret that was too short, the app refused to start, as intended, but printed it: `Property: app.jwt.secret`, `Value: "too-short"`, `Reason: size must be between 32 and 2147483647`. With no secret set, the value shown is the literal text `${JWT_SECRET}`.
 - **Root cause:** Spring Boot's startup failure report includes the rejected value. Our masked `toString()` doesn't affect it. The unset variable was caught only because that literal text is shorter than 32 characters.
-- **Fix:** None yet. It is listed as a known limitation in the Phase 1 note. Only a rejected secret is printed, never a valid one.
+- **Fix:** `JwtProperties` checks the secret in its constructor instead of with annotations. The startup report then shows only our message, for example `app.jwt.secret (JWT_SECRET) must be at least 32 characters`. An unset variable now becomes an empty value and gets its own message. `JwtSecretStartupTest` starts a small app with a bad secret and checks that neither the output nor the stack trace contains it. Only rejected secrets were ever printed, never valid ones.
 - **What I learned:** Masking a secret in one place doesn't cover every path to the logs.
-- **How to avoid it:** Generate secrets with `openssl rand -base64 48`. Before any deploy, replace this check with one that never prints the value.
-- **Interview-story angle:** I tested the failure paths of my configuration and found a way a secret could reach the logs.
+- **How to avoid it:** Never put validation annotations on a secret. Check secrets in code, with messages that don't include the value.
+- **Interview-story angle:** I tested the failure paths of my configuration and found, fixed and tested a way a secret could reach the logs.
 
 <a id="p1-06"></a>
 ### P1-06: All tests passed while the real app rejected everything
