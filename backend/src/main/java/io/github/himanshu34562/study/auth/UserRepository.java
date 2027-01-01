@@ -52,4 +52,10 @@ class UserRepository {
                 USER_ROW, email
         ).stream().findFirst();
     }
+
+    /** Lookup by primary key (the token's sub claim). Empty if the user no longer exists. */
+    Optional<User> findById(UUID id) {
+        return jdbc.query("SELECT " + COLUMNS + " FROM users WHERE id = ?", USER_ROW, id)
+                .stream().findFirst();
+    }
 }

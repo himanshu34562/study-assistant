@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
  * That lets us test the 503 path without breaking a real database.
  */
 @WebMvcTest(HealthController.class)
-@Import(SecurityConfig.class)  // @WebMvcTest doesn't load @Configuration classes by itself
+@Import({SecurityConfig.class, JwtConfig.class})  // @WebMvcTest doesn't load @Configuration classes itself
 class HealthControllerTest {
 
     @Autowired

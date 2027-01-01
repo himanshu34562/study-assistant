@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import io.github.himanshu34562.study.common.JwtConfig;
 import io.github.himanshu34562.study.common.SecurityConfig;
 
 /**
@@ -24,7 +25,7 @@ import io.github.himanshu34562.study.common.SecurityConfig;
  * Checks the HTTP contract: status codes, JSON shape, and that bad input never reaches the service.
  */
 @WebMvcTest(AuthController.class)
-@Import(SecurityConfig.class)  // @WebMvcTest doesn't load @Configuration classes by itself
+@Import({SecurityConfig.class, JwtConfig.class})  // @WebMvcTest doesn't load @Configuration classes itself
 class AuthControllerTest {
 
     // Fixed id so the expected JSON is known in advance.
