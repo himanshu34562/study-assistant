@@ -17,6 +17,9 @@ interface DocumentStorage {
 
     void discard(StagedFile staged);
 
+    /** The bytes of a committed file. The caller closes the stream. */
+    InputStream open(String storageKey);
+
     /** A received file waiting in temp storage, with what we learned while copying it. */
     record StagedFile(Path tempPath, long sizeBytes, String sha256, byte[] head) {}
 }

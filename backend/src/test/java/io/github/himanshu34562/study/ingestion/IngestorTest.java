@@ -1,0 +1,137 @@
+package io.github.himanshu34562.study.ingestion;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import io.github.himanshu34562.study.common.ai.EmbeddingException;
+import io.github.himanshu34562.study.common.ai.FakeEmbedder;
+import io.github.himanshu34562.study.common.ai.EmbeddingProvider;
+import io.github.himanshu34562.study.documents.DocumentProcessing;
+
+/** The pipeline's decisions: what is embedded, and how each kind of failure ends. */
+class IngestorTest {
+
+    private static final UUID DOC = UUID.randomUUID();
+    private static final UUID OWNER = UUID.randomUUID();
+
+    private final DocumentProcessing documents = mock(DocumentProcessing.class);
+    private final TextExtractor extractor = mock(TextExtractor.class);
+    private final ChunkRepository chunks = mock(ChunkRepository.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    // Mockito can't see into a final class with plain inheritance, but its inline mock maker can.
+    private final EmbeddingProvider embedder = spy(new FakeEmbedder());
+    private Ingestor ingestor;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        given(documents.claim(DOC)).willReturn(Optional.of(
+                new DocumentProcessing.Claimed(DOC, OWNER, "notes.pdf", "application/pdf", () -> null)));
+        // Five pages of one chunk each, embedded two at a time.
+        given(extractor.extract(any(), anyString())).willReturn(List.of(new PageText(1, "a"), new PageText(2, "b"),
+                new PageText(3, "c"), new PageText(4, "d"), new PageText(5, "e")));
+        ingestor = new Ingestor(documents, extractor, new TextChunker(100, 10), embedder, chunks, events,
+                new TransactionTemplate(mock(PlatformTransactionManager.class)),
+                new IngestionProperties(100, 10, 1000, Duration.ofSeconds(1), 2, 1, 1, Duration.ofSeconds(1)));
+    }
+
+    @AfterEach
+    void clearInterrupt() {
+        Thread.interrupted();
+    }
+
+    @Test
+    void embedsInBatchesThenMarksReady() {
+        ingestor.process(DOC);
+
+        then(embedder).should().embed(List.of("a", "b"));
+        then(embedder).should().embed(List.of("c", "d"));
+        then(embedder).should().embed(List.of("e"));
+        then(documents).should().markReady(DOC);
+        then(events).should().publishEvent((Object) new DocumentProcessed(DOC, OWNER, "notes.pdf", null));
+    }
+
+    @Test
+    void chunksAlreadyEmbeddedAreNotPaidForAgain() {
+        given(chunks.findStored(DOC, "fake-hash-768")).willReturn(Map.of(0, "a", 1, "b", 2, "old text"));
+
+        ingestor.process(DOC);
+
+        then(embedder).should().embed(List.of("c", "d"));  // 2 changed, 3 and 4 missing
+        then(embedder).should().embed(List.of("e"));
+        then(embedder).should(times(2)).embed(anyList());
+        then(chunks).should().deleteFrom(DOC, 5);
+    }
+
+    @Test
+    void aiFailureKeepsFinishedBatchesAndHidesDetails() {
+        doAnswer(call -> {
+            List<String> texts = call.getArgument(0);
+            if (texts.contains("c")) {
+                throw new EmbeddingException("Gemini answered HTTP 429", true, null, null);
+            }
+            return call.callRealMethod();
+        }).when(embedder).embed(anyList());
+
+        ingestor.process(DOC);
+
+        then(chunks).should(times(1)).saveAll(eq(DOC), anyString(), anyList(), anyList());
+        then(documents).should().markFailed(DOC, "The AI service is not available right now. Try again later.");
+        then(documents).should(never()).markReady(any());
+    }
+
+    @Test
+    void noTextAndUnexpectedErrorsBecomeFailed() throws Exception {
+        given(extractor.extract(any(), anyString())).willReturn(List.of(new PageText(1, "")));
+        ingestor.process(DOC);
+        then(documents).should().markFailed(DOC,
+                "No text found in this file. Scanned pages (images) are not supported.");
+
+        given(extractor.extract(any(), anyString())).willThrow(new IllegalStateException("internal detail"));
+        ingestor.process(DOC);
+        then(documents).should().markFailed(DOC, "Something went wrong while processing this file.");
+    }
+
+    @Test
+    void shutdownLeavesTheDocumentForTheNextStart() throws Exception {
+        given(extractor.extract(any(), anyString())).willThrow(new InterruptedException());
+
+        ingestor.process(DOC);
+
+        then(documents).should(never()).markFailed(any(), any());
+        then(documents).should(never()).markReady(any());
+        assertThat(Thread.currentThread().isInterrupted()).isTrue();
+    }
+
+    @Test
+    void aDocumentSomeoneElseHasIsLeftAlone() {
+        given(documents.claim(DOC)).willReturn(Optional.empty());
+
+        ingestor.process(DOC);
+
+        verifyNoInteractions(extractor, chunks, events);
+    }
+}

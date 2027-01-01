@@ -73,6 +73,15 @@ class LocalDiskStorage implements DocumentStorage {
         }
     }
 
+    @Override
+    public InputStream open(String storageKey) {
+        try {
+            return Files.newInputStream(resolve(storageKey));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not open a stored file", e);
+        }
+    }
+
     /** Absolute path for a key, refusing anything that would escape root (e.g. "../../etc"). */
     Path resolve(String storageKey) {
         Path path = root.resolve(storageKey).normalize();

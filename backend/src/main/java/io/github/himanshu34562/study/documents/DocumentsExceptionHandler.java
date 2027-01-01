@@ -5,6 +5,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentNotFailedException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentNotFoundException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentTooLargeException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.EmptyDocumentException;
@@ -34,6 +35,11 @@ class DocumentsExceptionHandler {
     @ExceptionHandler(DocumentNotFoundException.class)
     ProblemDetail notFound(DocumentNotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Document not found", e.getMessage());
+    }
+
+    @ExceptionHandler(DocumentNotFailedException.class)
+    ProblemDetail notFailed(DocumentNotFailedException e) {
+        return problem(HttpStatus.CONFLICT, "Nothing to try again", e.getMessage());
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {

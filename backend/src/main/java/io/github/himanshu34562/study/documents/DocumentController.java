@@ -35,8 +35,8 @@ class DocumentController {
     }
 
     // POST /documents (multipart/form-data, part "file") -> 202 Accepted + Location.
-    // 202, not 201: the file is saved, but processing (extract, chunk, embed) happens later in
-    // Phase 2; status starts at UPLOADED and the client polls or gets notified.
+    // 202, not 201: the file is saved, but processing (extract, chunk, embed) happens in the
+    // background; status starts at UPLOADED and the client polls or gets notified.
     @PostMapping
     ResponseEntity<DocumentResponse> upload(@AuthenticationPrincipal Jwt jwt,
             @RequestParam(name = "file", required = false) MultipartFile file) {
@@ -65,17 +65,24 @@ class DocumentController {
         return DocumentResponse.of(service.get(ownerId(jwt), id));
     }
 
+    // POST /documents/{id}/retry -> 202; 409 unless it is FAILED. For failures that pass by
+    // themselves, such as a used-up AI quota.
+    @PostMapping("/{id}/retry")
+    ResponseEntity<DocumentResponse> retry(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return ResponseEntity.accepted().body(DocumentResponse.of(service.retry(ownerId(jwt), id)));
+    }
+
     private static UUID ownerId(Jwt jwt) {
         return UUID.fromString(jwt.getSubject());
     }
 
     /** What clients see of a document: no storage key (internal) and no owner id (it's theirs). */
     record DocumentResponse(UUID id, String filename, String contentType, long sizeBytes,
-            String status, Instant createdAt) {
+            String status, String failureReason, Instant createdAt) {
 
         static DocumentResponse of(Document d) {
             return new DocumentResponse(d.id(), d.filename(), d.contentType(), d.sizeBytes(),
-                    d.status(), d.createdAt());
+                    d.status(), d.failureReason(), d.createdAt());
         }
     }
 
