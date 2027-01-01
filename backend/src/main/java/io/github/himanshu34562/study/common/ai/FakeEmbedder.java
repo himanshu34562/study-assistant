@@ -1,4 +1,4 @@
-package io.github.himanshu34562.study.warmup;
+package io.github.himanshu34562.study.common.ai;
 
 import java.util.ArrayList;
 import java.util.List;

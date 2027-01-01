@@ -1,4 +1,4 @@
-package io.github.himanshu34562.study.warmup;
+package io.github.himanshu34562.study.common.ai;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;

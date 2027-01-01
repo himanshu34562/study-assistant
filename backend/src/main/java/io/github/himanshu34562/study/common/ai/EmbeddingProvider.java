@@ -1,4 +1,4 @@
-package io.github.himanshu34562.study.warmup;
+package io.github.himanshu34562.study.common.ai;
 
 import java.util.List;
 
@@ -11,7 +11,8 @@ import java.util.List;
  * Like a C++ abstract class where every method is pure virtual; classes sign it with
  * 'implements EmbeddingProvider'. Interface methods are public automatically.
  *
- * Moves to the 'common' package in Phase 2 (see docs/DESIGN.md).
+ * embed() is for text we store; embedQuery() is for a question searching that text. Some models
+ * place the two differently, so callers must say which one they have.
  */
 public interface EmbeddingProvider {
 
@@ -36,5 +37,10 @@ public interface EmbeddingProvider {
     // Convenience for a single text, written in terms of embed().
     default float[] embedOne(String text) {
         return embed(List.of(text)).get(0);
+    }
+
+    // Same as a stored text unless the model treats questions differently (Gemini does).
+    default float[] embedQuery(String question) {
+        return embedOne(question);
     }
 }
