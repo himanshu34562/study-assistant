@@ -24,19 +24,36 @@ final class Retrier {
         void sleep(Duration delay) throws InterruptedException;
     }
 
-    private final EmbeddingProperties.Retry settings;
-    private final Sleeper sleeper;
-
-    Retrier(EmbeddingProperties.Retry settings, Sleeper sleeper) {
-        this.settings = settings;
-        this.sleeper = sleeper;
+    /** Our own rate limit: how long to wait until this many requests may go out, zero = now. */
+    interface Limit {
+        Duration take(int requests);
     }
 
-    <T> T call(Supplier<T> action) {
+    private final RetrySettings settings;
+    private final Sleeper sleeper;
+    private final Limit limit;
+
+    Retrier(RetrySettings settings, Sleeper sleeper, Limit limit) {
+        this.settings = settings;
+        this.sleeper = sleeper;
+        this.limit = limit;
+    }
+
+    Retrier(RetrySettings settings, Sleeper sleeper) {
+        this(settings, sleeper, requests -> Duration.ZERO);
+    }
+
+    /** requests = how many the service will count for this one call. */
+    <T> T call(int requests, Supplier<T> action) {
         for (int attempt = 1; ; attempt++) {
             try {
+                // Over our own limit is handled like a "too many requests" from the service.
+                Duration wait = limit.take(requests);
+                if (wait.isPositive()) {
+                    throw new AiException("Our own rate limit is reached", true, wait, null);
+                }
                 return action.get();
-            } catch (EmbeddingException e) {
+            } catch (AiException e) {
                 if (!e.retryable() || attempt >= settings.maxAttempts()) {
                     throw e;
                 }

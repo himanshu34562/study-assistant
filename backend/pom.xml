@@ -121,6 +121,11 @@
         </dependency>
         <!-- Apache Tika: text from PDF, PPT and PPTX. Only these two parser modules, not the
              "standard package" with every format: a smaller jar and fewer parsers to attack. -->
+        <!-- Redis: rate limits and the answer cache. The client library is Lettuce. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parser-pdf-module</artifactId>
@@ -192,6 +197,7 @@
                     <!-- Uploads written by tests land in target/, so mvn clean removes them. -->
                     <systemPropertyVariables>
                         <app.embedding.provider>fake</app.embedding.provider>
+                        <app.chat.provider>fake</app.chat.provider>
                         <app.storage.dir>${project.build.directory}/test-uploads</app.storage.dir>
                     </systemPropertyVariables>
                 </configuration>

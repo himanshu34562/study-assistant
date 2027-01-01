@@ -145,6 +145,11 @@ end of each piece. "First seen" names the file where we met it.
 | `PDDocument`, `XMLSlideShow`, `HSLFSlideShow` | Apache PDFBox, Apache POI | build sample files in tests | SampleFiles (2c) |
 | `RestClientResponseException`, `ResourceAccessException`, `JdkClientHttpRequestFactory` | Spring Framework (web.client, http.client) | server answered 4xx/5xx; no answer at all; use the JDK HTTP client with timeouts | GeminiEmbedder (2d) |
 | `await().atMost(...).until(...)` | Awaitility (org.awaitility) | wait in a test until something is true, without a fixed sleep | integration tests (2e, 2f) |
+| `StringRedisTemplate`, `RedisScript`, `opsForValue()` | Spring Data Redis (org.springframework.data.redis; client library Lettuce) | talk to Redis; run a Lua script; get and set values | TokenBucket, AnswerCache (3d) |
+| `GenericContainer` | Testcontainers | any Docker image as a throwaway container | TestcontainersConfiguration (3d) |
+| `useState`, `useEffect`, `useRef`, `useCallback`, `createRoot`, `StrictMode` | React | a value the page depends on; code when a component appears; a box that survives renders; the same function between renders | frontend (3f) |
+| `fetch`, `AbortController`, `ReadableStream`, `TextDecoder`, `sessionStorage`, `FormData` | browser | HTTP; cancel; data as it arrives; bytes to text; storage for one tab; form with a file | api.ts, sse.ts (3f) |
+| `describe`, `it`, `expect` | Vitest | group, name and check frontend tests | sse.test.ts (3f) |
 
 ## 4. Ours (names we chose; renameable unless noted)
 | Kind | Names | Catch |
@@ -161,6 +166,8 @@ end of each piece. "First seen" names the file where we met it.
 | JSON keys | status, database; email, password (request); id, email (signup response); errors, field, message (validation problems) | come from record component names: renaming changes the API |
 | types (Phase 2) | EmbeddingException, EmbeddingProperties, GeminiEmbedder, Retrier (Sleeper), AiConfig; PageText, PageCollector, TextExtractor, ChunkRepository, ChunkHit, ChunkSearch, Ingestor, IngestionQueue, IngestionProperties, IngestionConfig, IngestionException, DocumentProcessed; DocumentProcessing (Claimed); Notification, NotificationView, NotificationRepository, NotificationListener, NotificationStreams, NotificationController | `Chunk` and `TextChunker` are now in `ingestion`, the embedders in `common.ai` |
 | API and config (Phase 2) | paths /documents/{id}/retry, /notifications, /notifications/stream; JSON failureReason, type, documentId, message; app.ingestion.*, app.embedding.*, app.notification.heartbeat; env GEMINI_API_KEY, EMBEDDING_PROVIDER | `Last-Event-ID`, `id:`, `event:`, `data:` come from the SSE standard |
+| types (Phase 3) | ChatProvider (Role, Message, ChatResult), GeminiChat, FallbackChat, FakeChat, GeminiClient, AiException (was EmbeddingException); RateLimit, TokenBucket, UserLimit; Passage, SearchController, Sha256; ChatService, RagPrompt, Answer, Citation, AnswerCache, ConversationRepository, ChatController | `RagPrompt.VERSION` must go up when the prompt changes |
+| API and config (Phase 3) | /chat, /conversations, /search; question, answer, citations, number, page, snippet; app.chat.*, app.gemini.*, app.limits.*; env CHAT_PROVIDER, REDIS_HOST | `Retry-After` is a standard HTTP header |
 
 ## 5. Non-Java files
 | File | From the format | From the tool that reads it | Ours |
@@ -173,3 +180,5 @@ end of each piece. "First seen" names the file where we met it.
 | ci.yml (YAML, GitHub Actions) | YAML | name, on (push, branches, pull_request), concurrency (group, cancel-in-progress), permissions (contents: read), jobs, runs-on, timeout-minutes, defaults.run.working-directory, steps, uses, with, run, if: failure(), `${{ github.ref }}`; actions/checkout@v7, actions/setup-java@v6 (distribution, java-version, cache: maven), actions/upload-artifact@v7 (name, path, retention-days); `mvn -B` (batch mode) | CI, verify, surefire-reports |
 | application.yml, SQL (1f-1i) | YAML | spring.servlet.multipart.max-file-size / max-request-size (Boot -> Tomcat), `25MB`/`60m` formats; SQL REFERENCES ... ON DELETE CASCADE, CHECK, UNIQUE, CREATE INDEX ... (col, col DESC), `SELECT uuidv7()`, `WHERE id < ? ORDER BY id DESC LIMIT ?` (keyset) | documents table and its columns, documents_owner_id_id_idx |
 | SQL (Phase 2) | ALTER TABLE ... ADD COLUMN, ON CONFLICT ... DO UPDATE SET, UPDATE ... RETURNING, = ANY (array) | `vector(768)`, `USING hnsw`, `vector_cosine_ops`, `hnsw.iterative_scan` (pgvector); SET LOCAL, partial index `WHERE ...` (Postgres) | tables chunks, notifications and their columns and indexes |
+| token-bucket.lua (Lua, run by Redis) | local, if/then/else/end, function | KEYS, ARGV, redis.call; commands TIME, HMGET, HSET, PEXPIRE (Redis) | tokens, at, rate, burst |
+| package.json, tsconfig.json, vite.config.ts | JSON, TypeScript | scripts, dependencies, devDependencies (npm); compilerOptions (tsc); plugins, server.proxy (Vite) | study-frontend, BACKEND_URL |

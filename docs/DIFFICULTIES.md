@@ -12,6 +12,50 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ---
 
+## Phase 3: RAG chat + frontend start
+
+<a id="p3-04"></a>
+### P3-04: Diagrams and formulas in real slides are not read properly (happened, was R04)
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** In a real 21-slide lecture, slide 2 is a diagram and only its title was extracted. Both test questions whose answer is in that picture got "could not find this". On slides with formulas, the symbols ended up at the end of the page's text.
+- **Root cause:** Tika reads the text stored in a PDF. Text inside a picture isn't stored as text, and we have no OCR. For the formulas, the order in which the PDF stores its text is the likely cause, not proven.
+- **Fix:** None yet. It is listed as a known limitation. The app says it could not find the answer instead of inventing one.
+- **What I learned:** The empty-text check only catches a document with no text at all. A slide with just a title passes as if it had been read.
+- **How to avoid it:** Keep picture-only questions in the evaluation set. Possible later: warn about pages with very little text, or add OCR.
+- **Interview-story angle:** Synthetic pages scored 100%. The first real lecture showed what they hid, so I measured the gap and documented it.
+
+<a id="p3-03"></a>
+### P3-03: Our rate limit allowed twice as much as Google does
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** Our limiter let 10 embedding calls a minute through, each with up to 20 texts. AI Studio shows a limit of 100 requests per minute, 30K tokens per minute and 1,000 requests per day for the embedding model. No 429 happened, but the peak was already 84 of 100.
+- **Root cause:** We counted HTTP calls. Google counts every text in a batch as one request. Proof: AI Studio showed 343 requests used that day, and our runs had embedded exactly 343 texts.
+- **Fix:** The token bucket can take several tokens at once, and an embedding call takes one per text. Documents and questions together now stay at 100 a minute. Commit `06d8409`.
+- **What I learned:** Batching saves round trips, not quota. A usage counter can answer what the documentation leaves out.
+- **How to avoid it:** Compare the provider's counter with our own count after the first real runs. 1,000 a day also means: one document of 500 chunks uses half a day's quota.
+- **Interview-story angle:** The docs didn't say how batches are counted, so I reconciled our own count with the provider's usage figure and corrected the limiter before it ever failed.
+
+<a id="p3-02"></a>
+### P3-02: Correct yes/no answers came back without a source
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** In the first evaluation run, 2 of 32 answers had no citation. Both were correct and the right page was the first search result, e.g. "No, a composite index on (a, b) does not help a query that filters only on b."
+- **Root cause:** Not proven. Both were short yes/no answers, and the prompt said only "after every claim, cite the source".
+- **Fix:** `d1c38e5`: the prompt now says that one-sentence and yes/no answers need a citation too. The next run had 32 of 32. That is one run on the same questions, so it is a good sign, not proof.
+- **What I learned:** A prompt is code without a compiler. Only a fixed set of questions shows whether a change helped.
+- **How to avoid it:** Run `scripts/eval/run.py` after every prompt or model change, and raise `RagPrompt.VERSION` so that old cached answers are not used.
+- **Interview-story angle:** My evaluation found a citation gap that reading a few good answers would have missed.
+
+<a id="p3-01"></a>
+### P3-01: A model in Google's list could not be used
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** While choosing a fallback model, `gemini-2.5-flash-lite` was in the API's model list and Google's docs call it "not deprecated", but a request gave HTTP 404: "This model models/gemini-2.5-flash-lite is no longer available to new users." `gemini-3.8-flash` gave 503 "This model is currently experiencing high demand" in both tries.
+- **Root cause:** The list shows what exists, not what this key may use. Popular models can also be overloaded.
+- **Fix:** Tried every candidate with a real question before choosing. The main model is `gemini-3.5-flash-lite`, the fallback `gemini-3.1-flash-lite`; both names are settings.
+- **What I learned:** Documentation and model lists are hints. One real call is the proof.
+- **How to avoid it:** Test a model with our own key before putting it into the settings. Check Google's shutdown dates: 3.1 may end from May 7, 2027.
+- **Interview-story angle:** I checked an external service's promises with real calls, and designed for a model that disappears or is busy.
+
+---
+
 ## Phase 2: chunking + embeddings
 
 <a id="p2-03"></a>
@@ -281,7 +325,9 @@ There is no Phase 0 note yet, so these entries are linked only from here.
 None of these has happened yet. "Plan" is what we intend to do. Phase 2 built the retry with backoff
 (R01), small batches with saved progress (R03), empty-text detection (R04), limits on text and time
 (R05), the requeue at startup (R06), heartbeats and replay (R08) and the `embedding_model` filter (R09).
-A first run against real Gemini with two small generated PDFs hit none of these problems. Real class
+Phase 3 added our own rate limit and a fallback model (R01), vector reuse (R02), the stream read with
+`fetch` (R07), reconnects in the browser (R08), the evaluation set (R10) and the file-size check before
+an upload (R11). A first run against real Gemini with two small generated PDFs hit none of these problems. Real class
 files and real rate limits are still untested, so the risks stay listed.
 
 | ID | Phase | Risk | Why we expect it | Plan | Status |
@@ -289,7 +335,6 @@ files and real rate limits are still untested, so the risks stay listed.
 | R01 | 2-4 | Gemini per-minute rate limits (429 errors) | Free tier, and one document can need many embedding calls | Batch calls, retry with exponential backoff and jitter, Redis token bucket from Phase 3 | predicted |
 | R02 | 2-4 | Gemini daily quota runs out during development or a demo | The quota resets only at midnight Pacific (1:30 PM IST in winter) | Use fakes in tests, cache embeddings by text hash, check the live limits in AI Studio, keep a demo document already processed | predicted |
 | R03 | 2 | An embedding batch fails halfway | One bad or oversized chunk, or a 429, can fail a whole batch | Small batches, retry only what failed, save progress, mark the document FAILED when retries run out | predicted |
-| R04 | 2 | PDF and PPT files give poor or no text | Scanned PDFs are images, columns and tables lose their order, and slides hold little text | Test with real class files, detect empty extraction and report it clearly, keep page and slide numbers | predicted |
 | R05 | 2 | A damaged or hostile file uses too much memory or time | We check only the first bytes and the extension; PPTX is a ZIP that can expand enormously | Limits on extracted text and parsing time, and test with broken files | predicted |
 | R06 | 2 | Documents get stuck in PROCESSING, or an upload is never processed | The upload event is in memory, so a crash loses it | Handle the event after commit, and re-queue unfinished documents at startup | predicted |
 | R07 | 2-3 | SSE authentication | The browser's `EventSource` can't send an `Authorization` header | Read the stream with `fetch`; fallback is a single-use 60-second ticket | predicted |

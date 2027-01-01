@@ -3,11 +3,12 @@ package io.github.himanshu34562.study;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * Test-only beans: a throwaway pgvector Postgres in Docker, started by Testcontainers.
+ * Test-only beans: a throwaway pgvector Postgres and a Redis in Docker, started by Testcontainers.
  * @ServiceConnection points the app's datasource at it (random port, generated password),
  * replacing the Compose database from application.yml. Spring caches test contexts, so all test
  * classes that @Import this share one context and one container per test run.
@@ -25,5 +26,12 @@ public class TestcontainersConfiguration {
     @ServiceConnection
     PostgreSQLContainer postgres() {
         return new PostgreSQLContainer(PGVECTOR);  // Testcontainers 2.x package: org.testcontainers.postgresql
+    }
+
+    // No Redis class in Testcontainers itself, so a generic container; "redis" tells Boot what it is.
+    @Bean
+    @ServiceConnection("redis")
+    GenericContainer<?> redis() {
+        return new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
     }
 }

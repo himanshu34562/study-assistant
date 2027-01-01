@@ -5,26 +5,17 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import io.github.himanshu34562.study.common.limit.RateLimit;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-/** The app.embedding block: which provider to use, how to reach Gemini, and how to retry. */
+/**
+ * The app.embedding block: which provider and model to use, and how to retry: patiently for
+ * documents, quickly (queryRetry) for a question, because someone is waiting for the answer.
+ */
 @Validated
 @ConfigurationProperties("app.embedding")
-record EmbeddingProperties(@NotNull Provider provider, @NotNull @Valid Gemini gemini, @NotNull @Valid Retry retry) {
-
-    enum Provider { GEMINI, FAKE }
-
-    // No annotation on apiKey: a failed one would print the key at startup (P1-07). AiConfig checks it.
-    record Gemini(String apiKey, @NotBlank String baseUrl, @NotBlank String model, @NotNull Duration timeout) {
-
-        @Override
-        public String toString() {
-            return "Gemini[apiKey=***, baseUrl=" + baseUrl + ", model=" + model + ", timeout=" + timeout + "]";
-        }
-    }
-
-    record Retry(@Min(1) int maxAttempts, @NotNull Duration initialDelay, @NotNull Duration maxDelay) {}
-}
+record EmbeddingProperties(@NotNull AiProvider provider, @NotBlank String model, @NotNull Duration timeout,
+        @NotNull @Valid RetrySettings retry, @NotNull @Valid RateLimit limit,
+        @NotNull @Valid RetrySettings queryRetry, @NotNull @Valid RateLimit queryLimit) {}

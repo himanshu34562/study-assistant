@@ -2,6 +2,7 @@ package io.github.himanshu34562.study.documents;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Service;
 /**
  * What other modules may do with documents: take one to process, report how it went, and ask which
  * ones are ready. Status rules stay here, in the module that owns the table. Not for controllers:
- * except for readyDocumentIds, these methods don't check who is asking.
+ * except for readyDocuments, these methods don't check who is asking.
  */
 @Service
 public class DocumentProcessing {
@@ -63,7 +64,8 @@ public class DocumentProcessing {
         return documents.requeueProcessing();
     }
 
-    public List<UUID> readyDocumentIds(UUID ownerId) {
+    /** id -> filename of the user's READY documents. */
+    public Map<UUID, String> readyDocuments(UUID ownerId) {
         return documents.findReady(ownerId);
     }
 }

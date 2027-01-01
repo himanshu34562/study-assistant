@@ -1,5 +1,7 @@
 package io.github.himanshu34562.study.ingestion;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,7 +12,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import io.github.himanshu34562.study.common.ai.EmbeddingException;
+import io.github.himanshu34562.study.common.ai.AiException;
 import io.github.himanshu34562.study.common.ai.EmbeddingProvider;
 import io.github.himanshu34562.study.documents.DocumentProcessing;
 import io.github.himanshu34562.study.documents.DocumentProcessing.Claimed;
@@ -80,17 +82,29 @@ class Ingestor {
         if (all.isEmpty()) {
             throw new IngestionException("No text found in this file. Scanned pages (images) are not supported.");
         }
-        // After a failure or restart, chunks that were already embedded are skipped: AI quota is
-        // scarce. The text is compared too, in case the chunking rules changed in between.
-        Map<Integer, String> stored = chunks.findStored(document.id(), embedder.modelName());
-        List<Chunk> missing = all.stream().filter(c -> !c.text().equals(stored.get(c.index()))).toList();
-        for (int from = 0; from < missing.size(); from += batchSize) {
-            List<Chunk> batch = missing.subList(from, Math.min(from + batchSize, missing.size()));
-            List<float[]> vectors = embedder.embed(batch.stream().map(Chunk::text).toList());
-            chunks.saveAll(document.id(), embedder.modelName(), batch, vectors);
+        for (int from = 0; from < all.size(); from += batchSize) {
+            List<Chunk> batch = all.subList(from, Math.min(from + batchSize, all.size()));
+            chunks.saveAll(document.id(), embedder.modelName(), batch, vectorsFor(batch));
         }
         chunks.deleteFrom(document.id(), all.size());
         return all.size();
+    }
+
+    // AI quota is scarce, so a text that was embedded before is not sent again. That covers a retry
+    // after a failure or restart, the same file uploaded twice, and repeated slides.
+    private List<float[]> vectorsFor(List<Chunk> batch) {
+        Map<String, String> textByHash = new LinkedHashMap<>();
+        batch.forEach(c -> textByHash.put(Sha256.hex(c.text()), c.text()));
+        Map<String, float[]> vectors = new HashMap<>(chunks.findVectors(embedder.modelName(), textByHash.keySet()));
+        textByHash.keySet().removeAll(vectors.keySet());  // only the unknown ones are left
+        if (!textByHash.isEmpty()) {
+            List<float[]> fresh = embedder.embed(List.copyOf(textByHash.values()));
+            int i = 0;
+            for (String hash : textByHash.keySet()) {
+                vectors.put(hash, fresh.get(i++));
+            }
+        }
+        return batch.stream().map(c -> vectors.get(Sha256.hex(c.text()))).toList();
     }
 
     // Status and event in one transaction: listeners that wait for the commit never hear about a
@@ -111,7 +125,7 @@ class Ingestor {
     private static String reasonFor(RuntimeException e) {
         return switch (e) {
             case IngestionException known -> known.getMessage();
-            case EmbeddingException ai -> "The AI service is not available right now. Try again later.";
+            case AiException ai -> "The AI service is not available right now. Try again later.";
             default -> "Something went wrong while processing this file.";
         };
     }

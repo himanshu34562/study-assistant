@@ -1,0 +1,1051 @@
+{
+ "date": "2027-01-01 15:31:04 +0000",
+ "commit": "9f84a45",
+ "uncommitted_changes": false,
+ "machine": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+ "corpus": "lec15-Rollups.pdf (real class notes, not in the repo)",
+ "summary": {
+  "hit@1": "29/34",
+  "hit@3": "34/34",
+  "hit@6": "34/34",
+  "mrr": 0.926,
+  "cites an expected page": "34/34",
+  "cites only expected pages": "34/34",
+  "says it is not in the documents": "6/6",
+  "answer only in a picture: cites the page": "0/2"
+ },
+ "questions": [
+  {
+   "question": "What three properties must a zero-knowledge proof have?",
+   "expected": [
+    3
+   ],
+   "found": [
+    3,
+    4,
+    12,
+    18,
+    19,
+    15
+   ],
+   "scores": [
+    0.797,
+    0.725,
+    0.724,
+    0.722,
+    0.717,
+    0.714
+   ],
+   "cited": [
+    3
+   ]
+  },
+  {
+   "question": "What is the private part that a prover keeps secret called?",
+   "expected": [
+    3
+   ],
+   "found": [
+    3,
+    18,
+    19,
+    13,
+    4,
+    12
+   ],
+   "scores": [
+    0.795,
+    0.757,
+    0.751,
+    0.746,
+    0.745,
+    0.744
+   ],
+   "cited": [
+    3
+   ]
+  },
+  {
+   "question": "Which property guarantees that a dishonest prover cannot succeed?",
+   "expected": [
+    3
+   ],
+   "found": [
+    12,
+    3,
+    19,
+    15,
+    13,
+    17
+   ],
+   "scores": [
+    0.753,
+    0.747,
+    0.738,
+    0.718,
+    0.716,
+    0.708
+   ],
+   "cited": [
+    3
+   ]
+  },
+  {
+   "question": "What does the verifier find out about the secret?",
+   "expected": [
+    3
+   ],
+   "found": [
+    3,
+    18,
+    16,
+    17,
+    19,
+    12
+   ],
+   "scores": [
+    0.744,
+    0.743,
+    0.727,
+    0.724,
+    0.715,
+    0.706
+   ],
+   "cited": [
+    3
+   ]
+  },
+  {
+   "question": "How can someone show that they own an Ethereum address without giving away the key?",
+   "expected": [
+    4
+   ],
+   "found": [
+    4,
+    2,
+    19,
+    3,
+    18,
+    13
+   ],
+   "scores": [
+    0.696,
+    0.631,
+    0.627,
+    0.626,
+    0.617,
+    0.616
+   ],
+   "cited": [
+    4
+   ]
+  },
+  {
+   "question": "What makes up the witness in a rollup?",
+   "expected": [
+    4
+   ],
+   "found": [
+    4,
+    2,
+    15,
+    14,
+    13,
+    7
+   ],
+   "scores": [
+    0.758,
+    0.731,
+    0.706,
+    0.701,
+    0.699,
+    0.694
+   ],
+   "cited": [
+    4
+   ]
+  },
+  {
+   "question": "What is the public statement that a rollup proves?",
+   "expected": [
+    4
+   ],
+   "found": [
+    4,
+    2,
+    15,
+    14,
+    13,
+    3
+   ],
+   "scores": [
+    0.771,
+    0.738,
+    0.736,
+    0.718,
+    0.715,
+    0.715
+   ],
+   "cited": [
+    4
+   ]
+  },
+  {
+   "question": "Which operations are possible in a finite field?",
+   "expected": [
+    5
+   ],
+   "found": [
+    5,
+    16,
+    18,
+    21,
+    17,
+    6
+   ],
+   "scores": [
+    0.776,
+    0.662,
+    0.658,
+    0.654,
+    0.654,
+    0.652
+   ],
+   "cited": [
+    5
+   ]
+  },
+  {
+   "question": "Why are fields a good choice for these proofs?",
+   "expected": [
+    5
+   ],
+   "found": [
+    5,
+    12,
+    11,
+    8,
+    15,
+    19
+   ],
+   "scores": [
+    0.75,
+    0.685,
+    0.682,
+    0.674,
+    0.671,
+    0.666
+   ],
+   "cited": [
+    5
+   ]
+  },
+  {
+   "question": "How big do the circuits get in practice?",
+   "expected": [
+    6
+   ],
+   "found": [
+    6,
+    7,
+    20,
+    8,
+    21,
+    9
+   ],
+   "scores": [
+    0.707,
+    0.677,
+    0.673,
+    0.672,
+    0.664,
+    0.64
+   ],
+   "cited": [
+    6
+   ]
+  },
+  {
+   "question": "How is z = (a + b) * c broken down into constraints?",
+   "expected": [
+    6
+   ],
+   "found": [
+    6,
+    9,
+    20,
+    8,
+    10,
+    7
+   ],
+   "scores": [
+    0.765,
+    0.747,
+    0.746,
+    0.734,
+    0.724,
+    0.718
+   ],
+   "cited": [
+    6
+   ]
+  },
+  {
+   "question": "Which yes/no conditions does a rollup check for a transaction?",
+   "expected": [
+    7
+   ],
+   "found": [
+    7,
+    2,
+    4,
+    15,
+    14,
+    13
+   ],
+   "scores": [
+    0.674,
+    0.662,
+    0.658,
+    0.636,
+    0.629,
+    0.613
+   ],
+   "cited": [
+    7
+   ]
+  },
+  {
+   "question": "How do you force a variable to be either 0 or 1?",
+   "expected": [
+    7
+   ],
+   "found": [
+    7,
+    10,
+    20,
+    9,
+    8,
+    11
+   ],
+   "scores": [
+    0.674,
+    0.641,
+    0.636,
+    0.636,
+    0.63,
+    0.629
+   ],
+   "cited": [
+    7
+   ]
+  },
+  {
+   "question": "How is an if-style update written as an equation?",
+   "expected": [
+    7
+   ],
+   "found": [
+    7,
+    20,
+    21,
+    6,
+    10,
+    8
+   ],
+   "scores": [
+    0.671,
+    0.624,
+    0.618,
+    0.614,
+    0.613,
+    0.61
+   ],
+   "cited": [
+    7
+   ]
+  },
+  {
+   "question": "What form does every R1CS constraint have?",
+   "expected": [
+    8,
+    20
+   ],
+   "found": [
+    9,
+    20,
+    10,
+    8,
+    21,
+    6
+   ],
+   "scores": [
+    0.808,
+    0.804,
+    0.799,
+    0.784,
+    0.751,
+    0.721
+   ],
+   "cited": [
+    20,
+    8
+   ]
+  },
+  {
+   "question": "Which proof systems work with R1CS?",
+   "expected": [
+    8
+   ],
+   "found": [
+    8,
+    9,
+    21,
+    10,
+    20,
+    11
+   ],
+   "scores": [
+    0.804,
+    0.792,
+    0.782,
+    0.78,
+    0.772,
+    0.729
+   ],
+   "cited": [
+    8
+   ]
+  },
+  {
+   "question": "Why not simply check every gate of the circuit?",
+   "expected": [
+    8
+   ],
+   "found": [
+    20,
+    8,
+    6,
+    7,
+    21,
+    11
+   ],
+   "scores": [
+    0.705,
+    0.678,
+    0.67,
+    0.655,
+    0.648,
+    0.64
+   ],
+   "cited": [
+    8
+   ]
+  },
+  {
+   "question": "Which intermediate variables are introduced for x^3 + x + 5 = 35?",
+   "expected": [
+    9,
+    20
+   ],
+   "found": [
+    21,
+    9,
+    20,
+    19,
+    11,
+    7
+   ],
+   "scores": [
+    0.703,
+    0.685,
+    0.676,
+    0.634,
+    0.622,
+    0.616
+   ],
+   "cited": [
+    9,
+    20
+   ]
+  },
+  {
+   "question": "What are the R1CS vectors for the constraint s1 = x * x?",
+   "expected": [
+    10,
+    20
+   ],
+   "found": [
+    10,
+    20,
+    9,
+    8,
+    21,
+    11
+   ],
+   "scores": [
+    0.804,
+    0.78,
+    0.776,
+    0.739,
+    0.722,
+    0.7
+   ],
+   "cited": [
+    10
+   ]
+  },
+  {
+   "question": "How do polynomials save data?",
+   "expected": [
+    11
+   ],
+   "found": [
+    11,
+    13,
+    16,
+    14,
+    15,
+    12
+   ],
+   "scores": [
+    0.753,
+    0.739,
+    0.723,
+    0.72,
+    0.718,
+    0.71
+   ],
+   "cited": [
+    11
+   ]
+  },
+  {
+   "question": "How do you turn a list of values into a polynomial?",
+   "expected": [
+    11
+   ],
+   "found": [
+    11,
+    15,
+    13,
+    21,
+    14,
+    16
+   ],
+   "scores": [
+    0.721,
+    0.662,
+    0.659,
+    0.658,
+    0.654,
+    0.653
+   ],
+   "cited": [
+    11
+   ]
+  },
+  {
+   "question": "At how many points can two different polynomials of degree d agree?",
+   "expected": [
+    12
+   ],
+   "found": [
+    12,
+    11,
+    13,
+    16,
+    15,
+    14
+   ],
+   "scores": [
+    0.732,
+    0.67,
+    0.667,
+    0.659,
+    0.657,
+    0.656
+   ],
+   "cited": [
+    12
+   ]
+  },
+  {
+   "question": "Why is it enough for the verifier to test a single random point?",
+   "expected": [
+    12
+   ],
+   "found": [
+    12,
+    16,
+    15,
+    11,
+    19,
+    14
+   ],
+   "scores": [
+    0.76,
+    0.743,
+    0.735,
+    0.732,
+    0.731,
+    0.73
+   ],
+   "cited": [
+    12
+   ]
+  },
+  {
+   "question": "Why doesn't the prover send the whole polynomial?",
+   "expected": [
+    13
+   ],
+   "found": [
+    13,
+    11,
+    15,
+    14,
+    12,
+    16
+   ],
+   "scores": [
+    0.801,
+    0.798,
+    0.784,
+    0.778,
+    0.778,
+    0.765
+   ],
+   "cited": [
+    13
+   ]
+  },
+  {
+   "question": "What goes into the KZG setup, and what comes out?",
+   "expected": [
+    13,
+    14
+   ],
+   "found": [
+    13,
+    14,
+    15,
+    17,
+    18,
+    16
+   ],
+   "scores": [
+    0.749,
+    0.741,
+    0.739,
+    0.732,
+    0.717,
+    0.715
+   ],
+   "cited": [
+    13,
+    14
+   ]
+  },
+  {
+   "question": "What does the verifier send as a challenge?",
+   "expected": [
+    14,
+    19
+   ],
+   "found": [
+    19,
+    18,
+    14,
+    3,
+    17,
+    13
+   ],
+   "scores": [
+    0.718,
+    0.709,
+    0.705,
+    0.699,
+    0.697,
+    0.693
+   ],
+   "cited": [
+    14
+   ]
+  },
+  {
+   "question": "How is the quotient polynomial computed?",
+   "expected": [
+    15
+   ],
+   "found": [
+    15,
+    11,
+    17,
+    16,
+    14,
+    12
+   ],
+   "scores": [
+    0.711,
+    0.671,
+    0.667,
+    0.666,
+    0.666,
+    0.664
+   ],
+   "cited": [
+    15
+   ]
+  },
+  {
+   "question": "Why must f(x) - y have a root at z?",
+   "expected": [
+    15
+   ],
+   "found": [
+    15,
+    12,
+    16,
+    11,
+    17,
+    18
+   ],
+   "scores": [
+    0.688,
+    0.668,
+    0.662,
+    0.655,
+    0.655,
+    0.653
+   ],
+   "cited": [
+    15
+   ]
+  },
+  {
+   "question": "How can the verifier check the equality without seeing the coefficients?",
+   "expected": [
+    16
+   ],
+   "found": [
+    16,
+    18,
+    17,
+    12,
+    11,
+    15
+   ],
+   "scores": [
+    0.789,
+    0.762,
+    0.75,
+    0.742,
+    0.742,
+    0.74
+   ],
+   "cited": [
+    16
+   ]
+  },
+  {
+   "question": "What is the bilinearity property?",
+   "expected": [
+    17
+   ],
+   "found": [
+    17,
+    18,
+    16,
+    8,
+    21,
+    10
+   ],
+   "scores": [
+    0.717,
+    0.704,
+    0.667,
+    0.637,
+    0.633,
+    0.63
+   ],
+   "cited": [
+    17
+   ]
+  },
+  {
+   "question": "What does the square bracket notation mean in the pairing check?",
+   "expected": [
+    18
+   ],
+   "found": [
+    17,
+    18,
+    16,
+    15,
+    10,
+    20
+   ],
+   "scores": [
+    0.713,
+    0.71,
+    0.679,
+    0.654,
+    0.653,
+    0.645
+   ],
+   "cited": [
+    18
+   ]
+  },
+  {
+   "question": "How do you get rid of the back and forth between prover and verifier?",
+   "expected": [
+    19
+   ],
+   "found": [
+    19,
+    3,
+    13,
+    18,
+    15,
+    16
+   ],
+   "scores": [
+    0.81,
+    0.774,
+    0.761,
+    0.753,
+    0.752,
+    0.748
+   ],
+   "cited": [
+    19
+   ]
+  },
+  {
+   "question": "What takes the place of the random challenge in Fiat-Shamir?",
+   "expected": [
+    19
+   ],
+   "found": [
+    19,
+    14,
+    15,
+    13,
+    16,
+    3
+   ],
+   "scores": [
+    0.778,
+    0.674,
+    0.668,
+    0.666,
+    0.66,
+    0.659
+   ],
+   "cited": [
+    19
+   ]
+  },
+  {
+   "question": "What does QAP stand for?",
+   "expected": [
+    21
+   ],
+   "found": [
+    21,
+    17,
+    8,
+    3,
+    16,
+    10
+   ],
+   "scores": [
+    0.667,
+    0.597,
+    0.589,
+    0.585,
+    0.582,
+    0.578
+   ],
+   "cited": [
+    21
+   ]
+  },
+  {
+   "question": "What does the sequencer do in a ZK rollup?",
+   "expected": [
+    2
+   ],
+   "figure": true,
+   "found": [
+    2,
+    7,
+    4,
+    14,
+    13,
+    15
+   ],
+   "scores": [
+    0.772,
+    0.7,
+    0.696,
+    0.69,
+    0.688,
+    0.683
+   ],
+   "cited": []
+  },
+  {
+   "question": "Where does the verification key of the rollup contract come from?",
+   "expected": [
+    2
+   ],
+   "figure": true,
+   "found": [
+    2,
+    4,
+    14,
+    15,
+    13,
+    7
+   ],
+   "scores": [
+    0.725,
+    0.724,
+    0.722,
+    0.718,
+    0.715,
+    0.71
+   ],
+   "cited": []
+  },
+  {
+   "question": "How does an optimistic rollup handle fraud proofs?",
+   "expected": [],
+   "found": [
+    2,
+    15,
+    4,
+    14,
+    13,
+    7
+   ],
+   "scores": [
+    0.704,
+    0.68,
+    0.667,
+    0.663,
+    0.658,
+    0.64
+   ],
+   "cited": []
+  },
+  {
+   "question": "How many bytes is a Groth16 proof?",
+   "expected": [],
+   "found": [
+    21,
+    20,
+    19,
+    8,
+    6,
+    4
+   ],
+   "scores": [
+    0.737,
+    0.73,
+    0.715,
+    0.696,
+    0.674,
+    0.673
+   ],
+   "cited": []
+  },
+  {
+   "question": "Who invented zero-knowledge proofs, and when?",
+   "expected": [],
+   "found": [
+    3,
+    19,
+    12,
+    1,
+    2,
+    13
+   ],
+   "scores": [
+    0.716,
+    0.703,
+    0.686,
+    0.685,
+    0.683,
+    0.675
+   ],
+   "cited": []
+  },
+  {
+   "question": "How much gas does it cost to verify a proof on Ethereum?",
+   "expected": [],
+   "found": [
+    4,
+    2,
+    15,
+    3,
+    19,
+    18
+   ],
+   "scores": [
+    0.713,
+    0.702,
+    0.686,
+    0.684,
+    0.684,
+    0.682
+   ],
+   "cited": []
+  },
+  {
+   "question": "How do STARKs avoid a trusted setup?",
+   "expected": [],
+   "found": [
+    19,
+    2,
+    3,
+    13,
+    12,
+    4
+   ],
+   "scores": [
+    0.7,
+    0.699,
+    0.697,
+    0.686,
+    0.685,
+    0.679
+   ],
+   "cited": []
+  },
+  {
+   "question": "What is a recursive SNARK?",
+   "expected": [],
+   "found": [
+    2,
+    8,
+    10,
+    21,
+    9,
+    7
+   ],
+   "scores": [
+    0.709,
+    0.69,
+    0.687,
+    0.686,
+    0.678,
+    0.676
+   ],
+   "cited": []
+  }
+ ]
+}

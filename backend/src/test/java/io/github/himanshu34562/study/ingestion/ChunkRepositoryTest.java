@@ -77,12 +77,26 @@ class ChunkRepositoryTest {
     void savingAgainReplacesInsteadOfDuplicating() {
         save(document, List.of(chunk(1, "new text")));
 
-        assertThat(chunks.findStored(document, embedder.modelName()))
-                .hasSize(4).containsEntry(1, "new text");
+        assertThat(contents()).hasSize(4).contains("new text").doesNotContain(NOTES.get(1).text());
 
         chunks.deleteFrom(document, 1);
-        assertThat(chunks.findStored(document, embedder.modelName()))
-                .isEqualTo(Map.of(0, "photosynthesis happens in leaves"));
+        assertThat(contents()).containsExactly("photosynthesis happens in leaves");
+    }
+
+    @Test
+    void knownTextsGiveTheirVectorBackExactly() {
+        String known = Sha256.hex(NOTES.get(2).text());
+
+        Map<String, float[]> found = chunks.findVectors(embedder.modelName(), List.of(known, Sha256.hex("never seen")));
+
+        assertThat(found).containsOnlyKeys(known);
+        assertThat(found.get(known)).containsExactly(embedder.embedOne(NOTES.get(2).text()));
+        assertThat(chunks.findVectors("another-model", List.of(known))).isEmpty();
+    }
+
+    private List<String> contents() {
+        return jdbc.queryForList("SELECT content FROM chunks WHERE document_id = ? ORDER BY chunk_index",
+                String.class, document);
     }
 
     @Test

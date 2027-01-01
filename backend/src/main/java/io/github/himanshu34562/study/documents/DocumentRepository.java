@@ -1,7 +1,9 @@
 package io.github.himanshu34562.study.documents;
 
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -107,8 +109,11 @@ class DocumentRepository {
                 UUID.class, limit);
     }
 
-    List<UUID> findReady(UUID ownerId) {
-        return jdbc.queryForList("SELECT id FROM documents WHERE owner_id = ? AND status = 'READY'",
-                UUID.class, ownerId);
+    /** id -> filename */
+    Map<UUID, String> findReady(UUID ownerId) {
+        Map<UUID, String> ready = new HashMap<>();
+        jdbc.query("SELECT id, filename FROM documents WHERE owner_id = ? AND status = 'READY'",
+                rs -> { ready.put(rs.getObject("id", UUID.class), rs.getString("filename")); }, ownerId);
+        return ready;
     }
 }

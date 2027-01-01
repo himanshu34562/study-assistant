@@ -27,7 +27,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import io.github.himanshu34562.study.common.ai.EmbeddingException;
+import io.github.himanshu34562.study.common.ai.AiException;
 import io.github.himanshu34562.study.common.ai.FakeEmbedder;
 import io.github.himanshu34562.study.common.ai.EmbeddingProvider;
 import io.github.himanshu34562.study.documents.DocumentProcessing;
@@ -76,13 +76,16 @@ class IngestorTest {
 
     @Test
     void chunksAlreadyEmbeddedAreNotPaidForAgain() {
-        given(chunks.findStored(DOC, "fake-hash-768")).willReturn(Map.of(0, "a", 1, "b", 2, "old text"));
+        float[] known = embedder.embedOne("a");
+        given(chunks.findVectors(eq("fake-hash-768"), any())).willReturn(Map.of(Sha256.hex("a"), known,
+                Sha256.hex("b"), known, Sha256.hex("e"), known));
 
         ingestor.process(DOC);
 
-        then(embedder).should().embed(List.of("c", "d"));  // 2 changed, 3 and 4 missing
-        then(embedder).should().embed(List.of("e"));
-        then(embedder).should(times(2)).embed(anyList());
+        then(embedder).should().embed(List.of("c", "d"));
+        then(embedder).should(never()).embed(List.of("a", "b"));
+        then(embedder).should(never()).embed(List.of("e"));
+        then(chunks).should().saveAll(DOC, "fake-hash-768", List.of(new Chunk(4, 5, "e", 0, 1)), List.of(known));
         then(chunks).should().deleteFrom(DOC, 5);
     }
 
@@ -91,7 +94,7 @@ class IngestorTest {
         doAnswer(call -> {
             List<String> texts = call.getArgument(0);
             if (texts.contains("c")) {
-                throw new EmbeddingException("Gemini answered HTTP 429", true, null, null);
+                throw new AiException("Gemini answered HTTP 429", true, null, null);
             }
             return call.callRealMethod();
         }).when(embedder).embed(anyList());

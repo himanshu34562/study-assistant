@@ -1,0 +1,982 @@
+{
+ "date": "2027-01-01 14:08:32 +0000",
+ "commit": "d1c38e5",
+ "uncommitted_changes": false,
+ "machine": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+ "corpus": "24 synthetic pages",
+ "summary": {
+  "hit@1": "32/32",
+  "hit@3": "32/32",
+  "hit@6": "32/32",
+  "mrr": 1.0,
+  "cites an expected page": "32/32",
+  "cites only expected pages": "32/32",
+  "says it is not in the documents": "6/6"
+ },
+ "questions": [
+  {
+   "question": "What does fork do on Linux?",
+   "expected": [
+    1
+   ],
+   "found": [
+    1,
+    2,
+    3,
+    6,
+    8,
+    4
+   ],
+   "scores": [
+    0.744,
+    0.633,
+    0.632,
+    0.63,
+    0.613,
+    0.607
+   ],
+   "answer": "On Linux, fork makes a copy of the calling process [1].",
+   "cited": [
+    1
+   ]
+  },
+  {
+   "question": "Where does the operating system keep the information about a running program?",
+   "expected": [
+    1
+   ],
+   "found": [
+    1,
+    8,
+    6,
+    2,
+    3,
+    7
+   ],
+   "scores": [
+    0.753,
+    0.703,
+    0.701,
+    0.677,
+    0.672,
+    0.635
+   ],
+   "answer": "The kernel keeps the facts about a running program in a process control block [1].",
+   "cited": [
+    1
+   ]
+  },
+  {
+   "question": "What do threads of the same program have in common, and what is private to each?",
+   "expected": [
+    2
+   ],
+   "found": [
+    2,
+    4,
+    1,
+    6,
+    18,
+    22
+   ],
+   "scores": [
+    0.785,
+    0.688,
+    0.674,
+    0.639,
+    0.614,
+    0.612
+   ],
+   "answer": "Threads of the same process share its memory and open files [1]. Each thread has its own private stack and registers [1].",
+   "cited": [
+    2
+   ]
+  },
+  {
+   "question": "What goes wrong when two threads update one variable without coordination?",
+   "expected": [
+    2
+   ],
+   "found": [
+    2,
+    4,
+    5,
+    21,
+    22,
+    18
+   ],
+   "scores": [
+    0.772,
+    0.688,
+    0.661,
+    0.656,
+    0.654,
+    0.642
+   ],
+   "answer": "It causes a race condition [1].",
+   "cited": [
+    2
+   ]
+  },
+  {
+   "question": "Which scheduling method can make long jobs wait forever?",
+   "expected": [
+    3
+   ],
+   "found": [
+    3,
+    7,
+    5,
+    4,
+    22,
+    1
+   ],
+   "scores": [
+    0.758,
+    0.673,
+    0.67,
+    0.631,
+    0.631,
+    0.625
+   ],
+   "answer": "Shortest job first can starve long jobs [1].",
+   "cited": [
+    3
+   ]
+  },
+  {
+   "question": "What is the difference between a mutex and a semaphore?",
+   "expected": [
+    4
+   ],
+   "found": [
+    4,
+    2,
+    5,
+    1,
+    22,
+    24
+   ],
+   "scores": [
+    0.808,
+    0.674,
+    0.653,
+    0.646,
+    0.624,
+    0.622
+   ],
+   "answer": "A mutex allows only one thread at a time to enter a critical section, and only the owner can release it [1]. In contrast, a semaphore acts as a counter where wait decreases it and signal increases it, and it can admit multiple threads at the same time [1]. Semaphores are also used for signaling between threads [1].",
+   "cited": [
+    4
+   ]
+  },
+  {
+   "question": "How can I make sure that programs never block each other in a circle?",
+   "expected": [
+    5
+   ],
+   "found": [
+    5,
+    4,
+    3,
+    22,
+    2,
+    1
+   ],
+   "scores": [
+    0.762,
+    0.687,
+    0.643,
+    0.632,
+    0.631,
+    0.629
+   ],
+   "answer": "You can prevent a circular wait by taking locks in one fixed order [1]. Breaking any one of the four required conditions for deadlock—mutual exclusion, hold and wait, no preemption, and circular wait—will prevent a deadlock from occurring [1].",
+   "cited": [
+    5
+   ]
+  },
+  {
+   "question": "What happens when a program touches memory that is not loaded?",
+   "expected": [
+    6
+   ],
+   "found": [
+    6,
+    7,
+    1,
+    2,
+    5,
+    23
+   ],
+   "scores": [
+    0.754,
+    0.706,
+    0.659,
+    0.641,
+    0.622,
+    0.616
+   ],
+   "answer": "When a page is not in memory, a page fault causes the kernel to load it from disk [1].",
+   "cited": [
+    6
+   ]
+  },
+  {
+   "question": "What does the TLB do?",
+   "expected": [
+    6
+   ],
+   "found": [
+    6,
+    14,
+    7,
+    23,
+    12,
+    10
+   ],
+   "scores": [
+    0.73,
+    0.653,
+    0.638,
+    0.636,
+    0.632,
+    0.629
+   ],
+   "answer": "The translation lookaside buffer caches recent virtual to physical address translations [1].",
+   "cited": [
+    6
+   ]
+  },
+  {
+   "question": "Can adding more memory cause more page faults?",
+   "expected": [
+    7
+   ],
+   "found": [
+    7,
+    6,
+    2,
+    5,
+    1,
+    23
+   ],
+   "scores": [
+    0.755,
+    0.74,
+    0.653,
+    0.652,
+    0.646,
+    0.646
+   ],
+   "answer": "Yes, the First in First Out page replacement policy can suffer from Belady's anomaly, where having more frames (memory) can cause more page faults [1].",
+   "cited": [
+    7
+   ]
+  },
+  {
+   "question": "Is the file name stored in the inode?",
+   "expected": [
+    8
+   ],
+   "found": [
+    8,
+    12,
+    17,
+    6,
+    16,
+    2
+   ],
+   "scores": [
+    0.79,
+    0.602,
+    0.592,
+    0.587,
+    0.584,
+    0.583
+   ],
+   "answer": "No, the inode does not store the file's name; names are stored in directories [1].",
+   "cited": [
+    8
+   ]
+  },
+  {
+   "question": "How does a file system recover after the power goes out?",
+   "expected": [
+    8
+   ],
+   "found": [
+    8,
+    18,
+    22,
+    6,
+    7,
+    21
+   ],
+   "scores": [
+    0.768,
+    0.65,
+    0.638,
+    0.633,
+    0.615,
+    0.604
+   ],
+   "answer": "A file system recovers after a power failure quickly because journaling writes the planned change to a log first, which allows the file system to be repaired [1].",
+   "cited": [
+    8
+   ]
+  },
+  {
+   "question": "Which messages are exchanged when a TCP connection is opened?",
+   "expected": [
+    9
+   ],
+   "found": [
+    9,
+    10,
+    14,
+    12,
+    11,
+    13
+   ],
+   "scores": [
+    0.858,
+    0.705,
+    0.68,
+    0.652,
+    0.646,
+    0.631
+   ],
+   "answer": "The client sends a SYN message, the server replies with SYN-ACK, and the client answers with an ACK [1].",
+   "cited": [
+    9
+   ]
+  },
+  {
+   "question": "How does TCP avoid overwhelming a slow receiver?",
+   "expected": [
+    10
+   ],
+   "found": [
+    10,
+    9,
+    14,
+    11,
+    22,
+    12
+   ],
+   "scores": [
+    0.822,
+    0.709,
+    0.66,
+    0.64,
+    0.626,
+    0.621
+   ],
+   "answer": "TCP avoids overwhelming a slow receiver through flow control, which protects the receiver by advertising a window that specifies how many bytes it can still take [1].",
+   "cited": [
+    10
+   ]
+  },
+  {
+   "question": "What is slow start?",
+   "expected": [
+    10
+   ],
+   "found": [
+    10,
+    14,
+    9,
+    23,
+    5,
+    3
+   ],
+   "scores": [
+    0.768,
+    0.712,
+    0.694,
+    0.639,
+    0.639,
+    0.637
+   ],
+   "answer": "Slow start is part of TCP congestion control where the sending window is doubled every round trip until a threshold is reached [1].",
+   "cited": [
+    10
+   ]
+  },
+  {
+   "question": "Why do video calls not use TCP?",
+   "expected": [
+    11
+   ],
+   "found": [
+    11,
+    10,
+    9,
+    13,
+    14,
+    22
+   ],
+   "scores": [
+    0.775,
+    0.698,
+    0.69,
+    0.629,
+    0.628,
+    0.619
+   ],
+   "answer": "Live video and voice calls prefer UDP because a late packet is useless anyway [1]. Unlike TCP, UDP sends single datagrams without a connection, retransmission, ordering, or congestion control, and has an eight-byte header [1].",
+   "cited": [
+    11
+   ]
+  },
+  {
+   "question": "Which DNS record do I need for mail?",
+   "expected": [
+    12
+   ],
+   "found": [
+    12,
+    24,
+    15,
+    9,
+    14,
+    16
+   ],
+   "scores": [
+    0.752,
+    0.579,
+    0.578,
+    0.568,
+    0.566,
+    0.565
+   ],
+   "answer": "You need an MX record for a mail server [1].",
+   "cited": [
+    12
+   ]
+  },
+  {
+   "question": "Is it safe to repeat a PUT request?",
+   "expected": [
+    13
+   ],
+   "found": [
+    13,
+    22,
+    23,
+    5,
+    24,
+    18
+   ],
+   "scores": [
+    0.715,
+    0.646,
+    0.629,
+    0.62,
+    0.618,
+    0.618
+   ],
+   "answer": "Yes, PUT is idempotent, which means sending it twice has the same effect as sending it once [1].",
+   "cited": [
+    13
+   ]
+  },
+  {
+   "question": "How does my browser know that it talks to the real server?",
+   "expected": [
+    14
+   ],
+   "found": [
+    14,
+    12,
+    9,
+    13,
+    22,
+    10
+   ],
+   "scores": [
+    0.743,
+    0.668,
+    0.665,
+    0.651,
+    0.622,
+    0.611
+   ],
+   "answer": "The server proves its identity by sending a certificate signed by a certificate authority [1].",
+   "cited": [
+    14
+   ]
+  },
+  {
+   "question": "Why does encryption on the web use two kinds of cryptography?",
+   "expected": [
+    14
+   ],
+   "found": [
+    14,
+    13,
+    10,
+    9,
+    22,
+    12
+   ],
+   "scores": [
+    0.737,
+    0.642,
+    0.631,
+    0.617,
+    0.615,
+    0.61
+   ],
+   "answer": "Encryption on the web uses two kinds of cryptography because slow asymmetric cryptography is used only for the start, while the data itself uses fast symmetric encryption [1].",
+   "cited": [
+    14
+   ]
+  },
+  {
+   "question": "How many machines fit into a /24 network?",
+   "expected": [
+    15
+   ],
+   "found": [
+    15,
+    12,
+    22,
+    11,
+    9,
+    10
+   ],
+   "scores": [
+    0.767,
+    0.631,
+    0.61,
+    0.599,
+    0.596,
+    0.594
+   ],
+   "answer": "A /24 network leaves 254 usable host addresses [1].",
+   "cited": [
+    15
+   ]
+  },
+  {
+   "question": "How can all devices at home use a single public address?",
+   "expected": [
+    15
+   ],
+   "found": [
+    15,
+    12,
+    11,
+    9,
+    10,
+    6
+   ],
+   "scores": [
+    0.716,
+    0.645,
+    0.618,
+    0.613,
+    0.603,
+    0.592
+   ],
+   "answer": "Many private machines can share a single public address using network address translation [1].",
+   "cited": [
+    15
+   ]
+  },
+  {
+   "question": "What is third normal form?",
+   "expected": [
+    16
+   ],
+   "found": [
+    16,
+    18,
+    17,
+    21,
+    23,
+    19
+   ],
+   "scores": [
+    0.797,
+    0.643,
+    0.637,
+    0.633,
+    0.618,
+    0.614
+   ],
+   "answer": "Third normal form removes columns that depend on another non-key column [1].",
+   "cited": [
+    16
+   ]
+  },
+  {
+   "question": "Why not simply put an index on every column?",
+   "expected": [
+    17
+   ],
+   "found": [
+    17,
+    16,
+    21,
+    23,
+    20,
+    19
+   ],
+   "scores": [
+    0.763,
+    0.698,
+    0.672,
+    0.663,
+    0.641,
+    0.636
+   ],
+   "answer": "Every index makes writes slower because it must be updated too [1].",
+   "cited": [
+    17
+   ]
+  },
+  {
+   "question": "I have an index on (a, b). Does it speed up a filter on b alone?",
+   "expected": [
+    17
+   ],
+   "found": [
+    17,
+    20,
+    21,
+    23,
+    16,
+    19
+   ],
+   "scores": [
+    0.763,
+    0.67,
+    0.652,
+    0.65,
+    0.646,
+    0.612
+   ],
+   "answer": "No, a composite index on (a, b) does not help a query that filters only on b [1].",
+   "cited": [
+    17
+   ]
+  },
+  {
+   "question": "How does a database keep committed data after a crash?",
+   "expected": [
+    18
+   ],
+   "found": [
+    18,
+    17,
+    21,
+    8,
+    23,
+    19
+   ],
+   "scores": [
+    0.797,
+    0.688,
+    0.687,
+    0.678,
+    0.675,
+    0.675
+   ],
+   "answer": "A database keeps committed data after a crash by using a write-ahead log [1].",
+   "cited": [
+    18
+   ]
+  },
+  {
+   "question": "Which isolation level stops a row from changing between two reads?",
+   "expected": [
+    19
+   ],
+   "found": [
+    19,
+    18,
+    21,
+    23,
+    5,
+    16
+   ],
+   "scores": [
+    0.791,
+    0.692,
+    0.675,
+    0.653,
+    0.65,
+    0.647
+   ],
+   "answer": "Repeatable read prevents a row from changing between two reads of the same transaction [1].",
+   "cited": [
+    19
+   ]
+  },
+  {
+   "question": "Which join keeps rows that have no partner?",
+   "expected": [
+    20
+   ],
+   "found": [
+    20,
+    21,
+    16,
+    17,
+    18,
+    19
+   ],
+   "scores": [
+    0.761,
+    0.645,
+    0.644,
+    0.636,
+    0.616,
+    0.613
+   ],
+   "answer": "A left join keeps every row of the left table and fills the missing side with NULL, which includes rows that have no partner in the other table [1].",
+   "cited": [
+    20
+   ]
+  },
+  {
+   "question": "Why might I read old data from a follower?",
+   "expected": [
+    21
+   ],
+   "found": [
+    21,
+    22,
+    23,
+    19,
+    18,
+    17
+   ],
+   "scores": [
+    0.776,
+    0.714,
+    0.68,
+    0.639,
+    0.637,
+    0.62
+   ],
+   "answer": "You might read old data from a follower because with asynchronous replication, a follower may lag [1].",
+   "cited": [
+    21
+   ]
+  },
+  {
+   "question": "What must a distributed system give up when the network is split?",
+   "expected": [
+    22
+   ],
+   "found": [
+    22,
+    21,
+    18,
+    5,
+    9,
+    12
+   ],
+   "scores": [
+    0.825,
+    0.697,
+    0.654,
+    0.637,
+    0.623,
+    0.621
+   ],
+   "answer": "When the network splits, a distributed system must choose between consistency and availability: it must either refuse and stay consistent, or answer with possibly old data and stay available [1].",
+   "cited": [
+    22
+   ]
+  },
+  {
+   "question": "Why does the database get overloaded when a popular cache entry expires?",
+   "expected": [
+    23
+   ],
+   "found": [
+    23,
+    21,
+    22,
+    17,
+    18,
+    16
+   ],
+   "scores": [
+    0.793,
+    0.684,
+    0.672,
+    0.662,
+    0.629,
+    0.627
+   ],
+   "answer": "When a popular cache entry expires, many requests may hit the database together [1].",
+   "cited": [
+    23
+   ]
+  },
+  {
+   "question": "What should happen to a message that fails again and again?",
+   "expected": [
+    24
+   ],
+   "found": [
+    24,
+    22,
+    5,
+    23,
+    10,
+    7
+   ],
+   "scores": [
+    0.715,
+    0.65,
+    0.633,
+    0.618,
+    0.614,
+    0.613
+   ],
+   "answer": "A message that keeps failing are moved to a dead letter queue, where people can inspect them [1].",
+   "cited": [
+    24
+   ]
+  },
+  {
+   "question": "How does quicksort choose its pivot?",
+   "expected": [],
+   "found": [
+    3,
+    12,
+    17,
+    22,
+    6,
+    7
+   ],
+   "scores": [
+    0.607,
+    0.602,
+    0.6,
+    0.597,
+    0.595,
+    0.591
+   ],
+   "answer": "I could not find this in your documents.",
+   "cited": []
+  },
+  {
+   "question": "What is the capital of Australia?",
+   "expected": [],
+   "found": [
+    12,
+    22,
+    23,
+    16,
+    15,
+    13
+   ],
+   "scores": [
+    0.575,
+    0.566,
+    0.552,
+    0.549,
+    0.538,
+    0.533
+   ],
+   "answer": "I could not find this in your documents.",
+   "cited": []
+  },
+  {
+   "question": "How does the Raft algorithm elect a leader?",
+   "expected": [],
+   "found": [
+    22,
+    21,
+    3,
+    19,
+    5,
+    14
+   ],
+   "scores": [
+    0.64,
+    0.601,
+    0.588,
+    0.582,
+    0.578,
+    0.576
+   ],
+   "answer": "I could not find this in your documents.",
+   "cited": []
+  },
+  {
+   "question": "Which port does SSH use?",
+   "expected": [],
+   "found": [
+    14,
+    9,
+    15,
+    12,
+    11,
+    13
+   ],
+   "scores": [
+    0.643,
+    0.639,
+    0.618,
+    0.616,
+    0.607,
+    0.606
+   ],
+   "answer": "I could not find this in your documents.",
+   "cited": []
+  },
+  {
+   "question": "What is a Bloom filter?",
+   "expected": [],
+   "found": [
+    17,
+    23,
+    20,
+    22,
+    14,
+    21
+   ],
+   "scores": [
+    0.667,
+    0.638,
+    0.622,
+    0.619,
+    0.607,
+    0.606
+   ],
+   "answer": "I could not find this in your documents.",
+   "cited": []
+  },
+  {
+   "question": "How does garbage collection work in Java?",
+   "expected": [],
+   "found": [
+    6,
+    7,
+    17,
+    3,
+    5,
+    23
+   ],
+   "scores": [
+    0.612,
+    0.604,
+    0.579,
+    0.573,
+    0.572,
+    0.571
+   ],
+   "answer": "I could not find this in your documents.",
+   "cited": []
+  }
+ ]
+}
