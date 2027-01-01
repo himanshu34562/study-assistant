@@ -37,6 +37,8 @@ app:
     workers: 1              # documents processed at once; 1 because the heap is 256 MB
     queue-capacity: 100     # waiting in memory; the rest wait in the database
     sweep-interval: 30s     # how often to look for waiting documents that nobody picked up
+  notification:
+    heartbeat: 15s          # a comment line on every open SSE stream
   embedding:
     provider: ${EMBEDDING_PROVIDER:gemini}  # gemini, or fake (no network; word overlap, not meaning)
     gemini:

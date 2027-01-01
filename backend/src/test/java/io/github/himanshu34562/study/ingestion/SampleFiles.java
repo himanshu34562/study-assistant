@@ -19,11 +19,11 @@ import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFSlide;
 
 /** Real PDF, PPT and PPTX files built in memory, one page or slide per argument. */
-final class SampleFiles {
+public final class SampleFiles {
 
     private SampleFiles() {}
 
-    static byte[] pdf(String... pages) {
+    public static byte[] pdf(String... pages) {
         return pdf(null, pages);
     }
 
