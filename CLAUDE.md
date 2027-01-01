@@ -194,8 +194,8 @@ merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
 
 Pushed Jan 1, 2027; the first CI run passed on `f4d1cc8`.
 
-**Phase 3 built** on branch `phase-3-rag-chat` (Jan 1, 2027), **not merged, not pushed**: waiting for the
-person's OK. 179 backend + 4 frontend tests green at `9f84a45`. Full walkthrough:
+**Phase 3 done** and merged into `main` (Jan 1, 2027; merge commit `c5c2c23`), approved by the person, **not pushed
+yet** (the person pushes). 179 backend + 4 frontend tests green at `b307bbe`. Full walkthrough:
 `docs/phases/phase-3-rag-chat.md`; decisions D23-D31; difficulties P3-01 to P3-04.
 - `POST /chat`, `GET /conversations[/{id}]`, `GET /search`. `ChatService`: user limit, answer cache (first
   questions), 6 passages, `RagPrompt`, model, citations checked, stored. Raise `RagPrompt.VERSION` with the prompt.
@@ -210,7 +210,7 @@ person's OK. 179 backend + 4 frontend tests green at `9f84a45`. Full walkthrough
   read. The PDF stays out of git. Always name the sample size.
 - `redis` is in compose.yaml; the person still has to start it (`docker compose up -d --wait`) and run the app.
 
-Next: merge after approval, then Phase 4 (agent tools).
+Next: Phase 4 (agent tools).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
