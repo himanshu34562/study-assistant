@@ -136,8 +136,7 @@ What exists (details in git history and docs/GLOSSARY.md):
   without JDBC, about 195 MB with it (-Xmx256m); Compose Postgres about 42-49 MiB idle.
 
 **Phase 1 done** and merged into `main` (Jan 1, 2027; merge commits `4fcf649`, then `99aba7d` for
-the 413-test fix `1f4aea7`). The person approved the merge and skipped the quiz. **Not pushed**: local
-`main` is ahead of `origin/main` (`176cb2d`); ask before pushing (the first push also runs CI).
+the 413-test fix `1f4aea7`). The person approved the merge and skipped the quiz. Pushed with Phase 2.
 `mvn verify` on `main`: 104 tests green. Full walkthrough: `docs/phases/phase-1-auth-upload.md`; decisions D1-D14
 in `docs/DECISIONS.md`; README.md created.
 - Endpoints: POST /auth/signup (201/400/409), POST /auth/login (200 token / one 401 for every
@@ -162,7 +161,7 @@ in `docs/DECISIONS.md`; README.md created.
   Tomcat closes after a 413 and the client drops the response on "Broken pipe"
   (`swallowAbortedUploads` did not fix it; the server is fine). See DIFFICULTIES.md P1-12.
 - CI: `.github/workflows/ci.yml` (checkout@v7, setup-java@v6 temurin 21 + maven cache,
-  `mvn -B verify`, upload-artifact@v7 on failure). Has never run: needs a push (ask first).
+  `mvn -B verify`, upload-artifact@v7 on failure). First run: the Phase 2 push (Jan 1, 2027).
 - Compose DB holds dev user asha@example.com / "correct horse battery".
 - If the Compose DB is down, the app fails at startup (Flyway runs first).
 - Single readings, not benchmarks: BCrypt strength 10 about 120 ms/hash, strength 4 about 2 ms.
@@ -176,8 +175,8 @@ Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 20
 person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
 Phase notes exist for Phases 1 and 2; no Phase 0 note yet (offer one).
 
-**Phase 2 built** on branch `phase-2-chunking-embeddings` (Jan 1, 2027), **not merged, not pushed**:
-waiting for the person's OK. 150 tests green at `2c5dca9`. Full walkthrough:
+**Phase 2 done** and merged into `main` (Jan 1, 2027; merge commit `ed1cd7c`). The person approved the
+merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
 `docs/phases/phase-2-chunking-embeddings.md`; decisions D15-D22.
 - Pipeline: `IngestionQueue` (1 worker; event, startup requeue, 30 s sweep) -> `Ingestor` (claim,
   Tika, `chunkPages`, embed by 20, upsert, READY/FAILED + `DocumentProcessed`). Only
@@ -193,7 +192,7 @@ waiting for the person's OK. 150 tests green at `2c5dca9`. Full walkthrough:
 - `.env` exists with both secrets; V2-V4 are applied to the Compose DB, so **V1-V4 are frozen**. It holds 3 test
   documents of asha@example.com. Still to do by the person: read the limits in AI Studio.
 
-Next: merge after approval, then Phase 3 (RAG chat + frontend start).
+Next: Phase 3 (RAG chat + frontend start).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
