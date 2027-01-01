@@ -293,13 +293,24 @@ Single readings, not benchmarks: processing took 863 ms, startup 7.2 s, memory (
 afterwards, and shutdown with the stream still open 172 ms. Starting without a key stopped with
 `No Gemini key: put GEMINI_API_KEY in the environment, or set EMBEDDING_PROVIDER=fake to run without AI`.
 
+**With the real Gemini service** (2027-01-01, commit `14c77db`, the Compose database, generated PDFs):
+- A 20-page PDF with one topic per page became READY: 20 vectors in one call, 768 numbers each,
+  length 1.0000, model `gemini-embedding-2-768`. A 60-chunk PDF (3 calls) became READY too. No 429.
+- Meaning works. "Why are programs stuck waiting on one another?" found the deadlock page first
+  (0.787, next 0.636), and "Who wrote a famous tragedy about a Danish prince?" found the Hamlet page.
+  4 of 4 questions found the right page. They were asked by a script with the same query prefix and
+  SQL operator, not through `ChunkSearch`. Four easy questions are a check, not an accuracy score.
+- A damaged PDF became FAILED with its reason; retry gave 202, and 409 for a READY document.
+- Neither secret appeared in the app's log.
+- Single readings, not benchmarks: 3.0 s for 20 chunks, 5.9 s for 60.
+
 ---
 
 ## 9. Known limitations (honest list)
 
-- **The real Gemini service has not been called yet.** `GeminiEmbedder` follows Google's docs and
-  is tested against a local stand-in. The docs don't show the batch response or the maximum batch
-  size, so your first run with a key is the real test.
+- **Little real Gemini traffic so far:** two small generated PDFs, no real class file. Batches of 20
+  work; the maximum is unknown. A real 429 has never happened, so the retry is proven only against the
+  local stand-in.
 - **Free-tier limits are unknown to us** until you read them in AI Studio. Batch size, waiting
   times and the 500,000-character limit may need tuning then.
 - **No search quality numbers.** Chunk size 1200/200 is a common starting point, not a measured
@@ -374,5 +385,5 @@ Supported by the code and tests now:
 - "Implemented per-user vector search (HNSW, cosine) and real-time status updates over Server-Sent
   Events with JWT authentication and replay after a reconnect."
 
-Not supported yet: any number for speed, scale, or search accuracy; "integrated Gemini" (true only
-after your first real run); "microservices".
+Not supported yet: any number for speed, scale, or search accuracy; "microservices". "Integrated
+Gemini embeddings" is now true (real run, section 8).

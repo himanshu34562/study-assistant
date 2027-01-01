@@ -20,7 +20,7 @@ Chat, the frontend and the agent are planned (see `docs/DESIGN.md`), not built.
 - Live notices over Server-Sent Events (`GET /notifications/stream`), with replay after a reconnect.
 - Vector search limited to your own documents (Java API only; the chat in Phase 3 will use it).
 - Embeddings come from Gemini's free tier, or from an offline fake (`EMBEDDING_PROVIDER=fake`). The
-  Gemini client is tested against a local stand-in and has not yet been run against the real service.
+  automated tests use a local stand-in; the real service was checked by hand with two small PDFs.
 - Errors come back as RFC 9457 `application/problem+json`.
 - 150 unit and integration tests (Testcontainers Postgres), a Spring Modulith boundary test, and
   GitHub Actions CI.

@@ -150,7 +150,7 @@ in `docs/DECISIONS.md`; README.md created.
   Spring Modulith 2.1.3 BOM (`spring-modulith-api`, `-starter-test`). Surefire: Mockito javaagent,
   `-Xshare:off -Xmx256m`, env `JWT_SECRET` (test value), `app.storage.dir=target/test-uploads`.
 - Migrations: V1 users (applied to the Compose DB, checksum 395801617: **frozen**, never edit);
-  V2 documents (NOT yet applied to the Compose DB; runs at the next app start, then frozen too).
+  V2 documents (applied Jan 1, 2027, frozen too).
 - Config: `app.jwt.secret: ${JWT_SECRET:}` (empty = startup fails; >= 32 chars, checked in
   JwtProperties' constructor so the value is never printed: no annotations on secrets), issuer `study-assistant`, ttl 60m; `app.storage.dir:
   ${STORAGE_DIR:./data/uploads}`; multipart 25MB/26MB. `.env.example` committed, `.env` gitignored.
@@ -163,9 +163,7 @@ in `docs/DECISIONS.md`; README.md created.
   (`swallowAbortedUploads` did not fix it; the server is fine). See DIFFICULTIES.md P1-12.
 - CI: `.github/workflows/ci.yml` (checkout@v7, setup-java@v6 temurin 21 + maven cache,
   `mvn -B verify`, upload-artifact@v7 on failure). Has never run: needs a push (ask first).
-- Infra still to do by the person (guide, don't do): create `.env` with `JWT_SECRET`, start
-  Compose, run the real app (applies V2), smoke test with curl (commands in the phase note,
-  section 8). Compose DB holds dev user asha@example.com / "correct horse battery".
+- Compose DB holds dev user asha@example.com / "correct horse battery".
 - If the Compose DB is down, the app fails at startup (Flyway runs first).
 - Single readings, not benchmarks: BCrypt strength 10 about 120 ms/hash, strength 4 about 2 ms.
 - Quiz skipped (Jan 1, 2027), questions kept for later: why CSRF can be off; what besides the
@@ -186,16 +184,16 @@ waiting for the person's OK. 150 tests green at `2c5dca9`. Full walkthrough:
   `DocumentProcessing` changes a document's status. `ChunkSearch` is Phase 3's entry point.
 - New endpoints: POST /documents/{id}/retry (202/404/409; not in DESIGN.md, tell the person),
   GET /notifications, GET /notifications/stream (SSE, Bearer header, `Last-Event-ID`, 429 over 5).
-- Migrations V3 (chunks, HNSW, failure_reason) and V4 (notifications): NOT yet applied to the
-  Compose DB, like V2. All run at the next app start; then frozen.
+- Migrations V3 (chunks, HNSW, failure_reason) and V4 (notifications).
 - `GEMINI_API_KEY` is required unless `EMBEDDING_PROVIDER=fake` (tests use fake via surefire).
-- **Never run against the real Gemini API yet**: response shape, batch limit and free-tier RPM/TPM/RPD
-  are unconfirmed (the docs don't publish them; read them in AI Studio).
+- Real Gemini run done Jan 1, 2027 (note, section 8): batches of 20, 768 dims, normalized. Still unknown:
+  free-tier RPM/TPM/RPD (read them in AI Studio), the maximum batch size, a real 429, real class files.
 - Smoke-tested once: packaged jar, throwaway Postgres, fake embedder, 20-page PDF, `curl -N`.
 - VS Code shares `target/` with Maven and can break a build (P2-01): build in a copy if it happens.
-- Infra to do by the person: limits in AI Studio, key, `.env`, Compose, first real run (note, section 8).
+- `.env` exists with both secrets; V2-V4 are applied to the Compose DB, so **V1-V4 are frozen**. It holds 3 test
+  documents of asha@example.com. Still to do by the person: read the limits in AI Studio.
 
-Next: the person's first real run, then merge after approval, then Phase 3 (RAG chat + frontend start).
+Next: merge after approval, then Phase 3 (RAG chat + frontend start).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands

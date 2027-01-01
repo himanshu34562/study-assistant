@@ -281,7 +281,8 @@ There is no Phase 0 note yet, so these entries are linked only from here.
 None of these has happened yet. "Plan" is what we intend to do. Phase 2 built the retry with backoff
 (R01), small batches with saved progress (R03), empty-text detection (R04), limits on text and time
 (R05), the requeue at startup (R06), heartbeats and replay (R08) and the `embedding_model` filter (R09).
-None of that has met real Gemini traffic or real class files yet, so the risks stay listed.
+A first run against real Gemini with two small generated PDFs hit none of these problems. Real class
+files and real rate limits are still untested, so the risks stay listed.
 
 | ID | Phase | Risk | Why we expect it | Plan | Status |
 |---|---|---|---|---|---|
