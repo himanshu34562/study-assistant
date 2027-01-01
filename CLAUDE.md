@@ -171,14 +171,31 @@ in `docs/DECISIONS.md`; README.md created.
 - Quiz skipped (Jan 1, 2027), questions kept for later: why CSRF can be off; what besides the
   message login keeps identical; why the upload moves the file last and what can still be left.
 
-Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
-`TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
+Moved out of `warmup` in Phase 2: `Chunk`, `TextChunker` to `ingestion`; `EmbeddingProvider`, `FakeEmbedder` to
+`common.ai`. `AskNotes` and `InMemoryVectorStore` stay.
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
 Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
 person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
-Phase notes: `docs/phases/phase-1-auth-upload.md` exists; no Phase 0 note yet (offer one).
+Phase notes exist for Phases 1 and 2; no Phase 0 note yet (offer one).
 
-Next after the merge: Phase 2 (chunking + embeddings) on branch `phase-2-chunking-embeddings`.
+**Phase 2 built** on branch `phase-2-chunking-embeddings` (Jan 1, 2027), **not merged, not pushed**:
+waiting for the person's OK. 150 tests green at `2c5dca9`. Full walkthrough:
+`docs/phases/phase-2-chunking-embeddings.md`; decisions D15-D22.
+- Pipeline: `IngestionQueue` (1 worker; event, startup requeue, 30 s sweep) -> `Ingestor` (claim,
+  Tika, `chunkPages`, embed by 20, upsert, READY/FAILED + `DocumentProcessed`). Only
+  `DocumentProcessing` changes a document's status. `ChunkSearch` is Phase 3's entry point.
+- New endpoints: POST /documents/{id}/retry (202/404/409; not in DESIGN.md, tell the person),
+  GET /notifications, GET /notifications/stream (SSE, Bearer header, `Last-Event-ID`, 429 over 5).
+- Migrations V3 (chunks, HNSW, failure_reason) and V4 (notifications): NOT yet applied to the
+  Compose DB, like V2. All run at the next app start; then frozen.
+- `GEMINI_API_KEY` is required unless `EMBEDDING_PROVIDER=fake` (tests use fake via surefire).
+- **Never run against the real Gemini API yet**: response shape, batch limit and free-tier RPM/TPM/RPD
+  are unconfirmed (the docs don't publish them; read them in AI Studio).
+- Smoke-tested once: packaged jar, throwaway Postgres, fake embedder, 20-page PDF, `curl -N`.
+- VS Code shares `target/` with Maven and can break a build (P2-01): build in a copy if it happens.
+- Infra to do by the person: limits in AI Studio, key, `.env`, Compose, first real run (note, section 8).
+
+Next: the person's first real run, then merge after approval, then Phase 3 (RAG chat + frontend start).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
@@ -186,6 +203,6 @@ Claude updates this section and docs/GLOSSARY.md at the end of each piece (the p
 - Check tools: `java -version`, `mvn -v`, `docker compose version`
 - Start local services (repo root): `docker compose up -d --wait`; status: `docker compose ps`;
   stop: `docker compose down` (never `down -v` unless you mean to delete the database volume)
-- Run the app (needs `JWT_SECRET`, from `.env`): `cd backend && set -a; source ../.env; set +a &&
+- Run the app (needs `JWT_SECRET` and `GEMINI_API_KEY` from `.env`): `cd backend && set -a; source ../.env; set +a &&
   java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`;
   check: `curl -i http://localhost:8080/health`
