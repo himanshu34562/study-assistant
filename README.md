@@ -5,7 +5,7 @@ with them and get answers that cite their sources. An agent turns them into quiz
 and a revision list. It is built as a Spring Boot modular monolith and split into services
 later, only where measurements justify it.
 
-**Status:** Phase 1 of 8 done (auth + upload), on branch `phase-1-auth-upload`, not merged yet.
+**Status:** Phase 1 of 8 done (auth + upload), merged into `main`.
 Chat, embeddings and the agent are planned (see `docs/DESIGN.md`), not built.
 
 ## What works today

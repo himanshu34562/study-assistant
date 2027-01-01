@@ -131,9 +131,10 @@ What exists (details in git history and docs/GLOSSARY.md):
 - Single readings on this laptop, not benchmarks: app starts in about 3.5 s; about 158 MB RSS idle
   without JDBC, about 195 MB with it (-Xmx256m); Compose Postgres about 42-49 MiB idle.
 
-**Phase 1 built** on branch `phase-1-auth-upload` (pieces 1a-1k, 15 commits `70a3322`..`2afc7f8`,
-last code commit `2afc7f8`), **waiting for the person's review, quiz and OK before merging**. Not pushed.
-`mvn verify`: 104 tests green. Full walkthrough: `docs/phases/phase-1-auth-upload.md`; decisions D1-D14
+**Phase 1 done** and merged into `main` (Jan 1, 2027; merge commits `4fcf649`, then `99aba7d` for
+the 413-test fix `1f4aea7`). The person approved the merge and skipped the quiz. **Not pushed**: local
+`main` is ahead of `origin/main` (`176cb2d`); ask before pushing (the first push also runs CI).
+`mvn verify` on `main`: 104 tests green. Full walkthrough: `docs/phases/phase-1-auth-upload.md`; decisions D1-D14
 in `docs/DECISIONS.md`; README.md created.
 - Endpoints: POST /auth/signup (201/400/409), POST /auth/login (200 token / one 401 for every
   failure, BCrypt always runs via a dummy hash), GET /me, POST /documents (multipart `file`, 202 +
@@ -163,8 +164,8 @@ in `docs/DECISIONS.md`; README.md created.
   section 8). Compose DB holds dev user asha@example.com / "correct horse battery".
 - If the Compose DB is down, the app fails at startup (Flyway runs first).
 - Single readings, not benchmarks: BCrypt strength 10 about 120 ms/hash, strength 4 about 2 ms.
-- Phase 1 remaining (1l): the person reads the note, 3-question quiz (wait for answers), merge after
-  OK, push only when asked.
+- Quiz skipped (Jan 1, 2027), questions kept for later: why CSRF can be off; what besides the
+  message login keeps identical; why the upload moves the file last and what can still be left.
 
 Decided: all Phase 0 code stays in `warmup`; in Phase 2 it moves with `git mv` (`Chunk` and
 `TextChunker` to `ingestion`, `EmbeddingProvider` and `FakeEmbedder` to `common`). Plan in DESIGN.md.
