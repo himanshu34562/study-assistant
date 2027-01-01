@@ -48,7 +48,8 @@ Example calls are in `docs/phases/phase-1-auth-upload.md`, section 8.
 ```
 backend/    Maven build; code under src/main/java/io/github/himanshu34562/study/{auth,documents,common,warmup}
 compose.yaml  Postgres + pgvector
-docs/       DESIGN.md (plan), DECISIONS.md, GLOSSARY.md, phases/ (one detailed note per phase)
+docs/       DESIGN.md (plan), DECISIONS.md, DIFFICULTIES.md (problems hit and risks ahead),
+            GLOSSARY.md, phases/ (one detailed note per phase)
 ```
 
 ## Limitations (current)

@@ -496,12 +496,32 @@ Runs on GitHub after a push. It has not run yet, because nothing from this phase
   after a 413. If the client is still sending (a file far over 25 MB, or a request whose declared
   `Content-Length` is over 26 MB, which Tomcat refuses after about 8 ms without reading it), the
   client's next write fails with "Broken pipe". The JDK `HttpClient` then throws the 413 away:
-  the first version of `UploadLimitOverHttpTest` used it and failed in about 1 run in 3. A raw
-  socket showed that Tomcat always sends the 413. Enabling Tomcat's `swallowAbortedUploads` made
-  things worse, so it was reverted. The proper fix lives in the client: check the file size in
+  the first version of `UploadLimitOverHttpTest` used it and failed in 1 of 4 runs. A raw
+  socket received the 413 in both cases we tried (1 byte over and 3 MB over). Tomcat's
+  `swallowAbortedUploads` did not fix the test (0 of 5 runs passed), so it was reverted. Full
+  story: [P1-12](../DIFFICULTIES.md#p1-12). The proper fix lives in the client: check the file size in
   the browser before uploading (Phase 3 frontend).
 - **BCrypt timing numbers** (about 120 ms at strength 10) are single readings on this laptop, not
   benchmarks.
+
+### Difficulties
+
+Problems we hit in this phase, newest first. Each links to its entry in
+[DIFFICULTIES.md](../DIFFICULTIES.md), with the exact error, root cause, fix and lesson.
+
+- [P1-13](../DIFFICULTIES.md#p1-13): our own docs overstated a test result
+- [P1-12](../DIFFICULTIES.md#p1-12): the 25 MB upload-limit test failed only sometimes over real HTTP
+- [P1-11](../DIFFICULTIES.md#p1-11): `package org.springframework.modulith does not exist`
+- [P1-10](../DIFFICULTIES.md#p1-10): missing library when building a multipart request in a test
+- [P1-09](../DIFFICULTIES.md#p1-09): reading the token issuer threw an exception
+- [P1-08](../DIFFICULTIES.md#p1-08): the laptop ran out of free memory and work stalled
+- [P1-07](../DIFFICULTIES.md#p1-07): a rejected `JWT_SECRET` is printed in the startup error (still open)
+- [P1-06](../DIFFICULTIES.md#p1-06): all tests passed while the real app rejected everything
+- [P1-05](../DIFFICULTIES.md#p1-05): the app would not start because the database was down
+- [P1-04](../DIFFICULTIES.md#p1-04): the password length error named a field that doesn't exist
+- [P1-03](../DIFFICULTIES.md#p1-03): a setting was silently ignored because of YAML indentation
+- [P1-02](../DIFFICULTIES.md#p1-02): every test run printed Mockito and JVM warnings
+- [P1-01](../DIFFICULTIES.md#p1-01): this machine could not reach GitHub over SSH
 
 ---
 

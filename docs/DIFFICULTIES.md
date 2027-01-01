@@ -1,0 +1,288 @@
+# Difficulties log
+
+Every problem we hit while building this project, and the ones we expect next.
+
+- **Happened** entries are real. Error texts are copied from the build output or session log. Where
+  something was never recorded, or the cause is not proven, the entry says so.
+- **Predicted** risks are in the table at the end. When one happens, it gets a full entry under its
+  phase, marked "happened", and leaves the table.
+- Each new problem is logged in the same commit as its fix, and linked from that phase's note.
+- Phases are newest first, and so are the entries inside each phase. Phase 0 and 1 were
+  backfilled on 2027-01-01. IDs never change, so links stay valid.
+
+---
+
+## Phase 1: auth + upload
+
+<a id="p1-13"></a>
+### P1-13: Our own docs overstated a test result
+- **Phase / Date:** 1 / 2027-01-01
+- **Problem:** The Phase 1 note and commit `1f4aea7` say the upload test failed "in about 1 run in 3". The session log shows 4 runs of that version: 3 passed, 1 failed. The docs also said a Tomcat setting "made things worse", which was never tested against an unchanged control.
+- **Root cause:** The numbers were written from memory, and "failed after the change" was read as "failed because of the change".
+- **Fix:** Corrected the note and `CLAUDE.md` in the commit that adds this log. The old commit message stays wrong, because we don't rewrite merged history.
+- **What I learned:** Four runs are too few to quote a failure rate. To blame a change, run with and without it under the same conditions.
+- **How to avoid it:** Copy counts from the log. Write "1 of 4 runs", not a rate.
+- **Interview-story angle:** I audited my own documentation against the logs and corrected a claim the data didn't support.
+
+<a id="p1-12"></a>
+### P1-12: The 25 MB upload-limit test failed only sometimes over real HTTP
+- **Phase / Date:** 1 / 2027-01-01
+- **Problem:** `UploadLimitOverHttpTest` passed 3 times, then failed on `main` right after the merge: `ResourceAccessException: I/O error on POST request for "http://localhost:34551/documents": chunked transfer encoding, state: READING_LENGTH`. A later run showed the underlying cause, `java.io.IOException: Broken pipe`.
+- **Root cause:** Tomcat answers 413 and closes the connection. If the JDK HTTP client is still writing, its write fails and it reports that instead of the 413. A raw socket received the 413 both times we tried it (1 byte over and 3 MB over), so the server is fine. Not fully explained: why Tomcat closed before the client finished when the file was only 1 byte over.
+- **Fix:** `1f4aea7`: the test writes the request on a raw `java.net.Socket`, then reads the reply. It passed 6 of 6 runs alone, then 3 full suite runs. Two earlier attempts failed and were dropped: Tomcat's `swallowAbortedUploads` (0 of 5 passed) and sending a `Content-Length` (0 of 6 passed).
+- **What I learned:** A server may answer before it has read the whole request, and not every client copes. My first theory was wrong, and looking at the raw bytes settled it.
+- **How to avoid it:** Repeat new network tests several times before merging. Check the file size in the browser before uploading (Phase 3).
+- **Interview-story angle:** A flaky test led me down to the socket level, where I showed the server was right and the test client was losing the response.
+
+<a id="p1-11"></a>
+### P1-11: `package org.springframework.modulith does not exist`
+- **Phase / Date:** 1 / 2027-01-01
+- **Problem:** Compilation error in `common/validation/package-info.java`: `package org.springframework.modulith does not exist`, then `cannot find symbol ... class NamedInterface`.
+- **Root cause:** Only `spring-modulith-starter-test` was added, with `test` scope. Main code can't see test dependencies, and `@NamedInterface` is used in main code.
+- **Fix:** `b6451ea`: added `spring-modulith-api` at compile scope.
+- **What I learned:** Maven scope decides which code can see a library, not just whether it is downloaded.
+- **How to avoid it:** Before adding a library, ask whether main code or only tests will import it.
+- **Interview-story angle:** Enforcing module boundaries at build time taught me how dependency scopes work.
+
+<a id="p1-10"></a>
+### P1-10: Missing library when building a multipart request in a test
+- **Phase / Date:** 1 / 2027-01-01
+- **Problem:** `NoClassDefFound org/reactivestreams/Publisher`, caused by `ClassNotFoundException: org.reactivestreams.Publisher`, at the `MultipartBodyBuilder` line of `UploadLimitOverHttpTest`.
+- **Root cause:** Spring's `MultipartBodyBuilder` needs the reactive-streams library. We use Spring MVC, not the reactive stack, so it isn't on our classpath. The code compiled and failed only when it ran.
+- **Fix:** Used `LinkedMultiValueMap` + `HttpEntity` instead of adding a library (`a19b9b5`). The raw socket in [P1-12](#p1-12) later replaced that too.
+- **What I learned:** Code can compile against a class whose own dependencies are missing at run time.
+- **How to avoid it:** On `NoClassDefFoundError`, find out who needs the class before adding a dependency.
+- **Interview-story angle:** I removed the need for a dependency instead of adding one to silence an error.
+
+<a id="p1-09"></a>
+### P1-09: Reading the token issuer threw an exception
+- **Phase / Date:** 1 / 2027-01-01
+- **Problem:** `TokenServiceTest` failed: `IllegalArgument Unable to convert claim 'iss' of type 'class java.lang.String' to URL.`
+- **Root cause:** `Jwt.getIssuer()` returns a `URL`, and our issuer is the plain text `study-assistant`. Plain text is allowed in a JWT; only this getter is stricter.
+- **Fix:** Read it with `jwt.getClaimAsString("iss")` (`1052eb4`).
+- **What I learned:** A library's helper can be stricter than the standard it implements.
+- **How to avoid it:** Use `getClaimAsString` for `iss`, or choose a URL as the issuer. Worth revisiting when services split in Phase 6.
+- **Interview-story angle:** I can explain what the JWT standard requires compared with what one library assumes.
+
+<a id="p1-08"></a>
+### P1-08: The laptop ran out of free memory and work stalled
+- **Phase / Date:** 1 / 2027-01-01
+- **Problem:** Work stopped from about 11:08 to 11:30 UTC during the 1f-1 build. There was no error message. The cause was memory still held by a previously running project.
+- **Root cause:** WSL sees only about 3.8 GiB, shared by VS Code's Java server, Maven, the test JVM and the Postgres container. Memory use during the stall was not recorded. Afterwards `free -m` showed 1984 MB available of 3920.
+- **Fix:** The other project's memory was freed, and the build turned out to have finished successfully.
+- **What I learned:** On a small machine, other projects are part of the environment.
+- **How to avoid it:** Run `free -m` and `docker ps` before a long build, and stop other projects first. Keep the 256 MB heap cap.
+- **Interview-story angle:** Working within 3.8 GiB made me budget memory for every process.
+
+<a id="p1-07"></a>
+### P1-07: A rejected `JWT_SECRET` is printed in the startup error (still open)
+- **Phase / Date:** 1 / 2026-12-27
+- **Problem:** With a secret that is too short, the app refuses to start, as intended, but prints it: `Property: app.jwt.secret`, `Value: "too-short"`, `Reason: size must be between 32 and 2147483647`. With no secret set, the value shown is the literal text `${JWT_SECRET}`.
+- **Root cause:** Spring Boot's startup failure report includes the rejected value. Our masked `toString()` doesn't affect it. The unset variable was caught only because that literal text is shorter than 32 characters.
+- **Fix:** None yet. It is listed as a known limitation in the Phase 1 note. Only a rejected secret is printed, never a valid one.
+- **What I learned:** Masking a secret in one place doesn't cover every path to the logs.
+- **How to avoid it:** Generate secrets with `openssl rand -base64 48`. Before any deploy, replace this check with one that never prints the value.
+- **Interview-story angle:** I tested the failure paths of my configuration and found a way a secret could reach the logs.
+
+<a id="p1-06"></a>
+### P1-06: All tests passed while the real app rejected everything
+- **Phase / Date:** 1 / 2026-12-27
+- **Problem:** After adding Spring Security in a scratch copy, all 56 tests passed, but the running app answered `HTTP/1.1 401` to requests that should have been public.
+- **Root cause:** In Spring Boot 4, `@WebMvcTest` applies the security filters only when `spring-boot-starter-security-test` is present. Without it, the web tests ran with no security.
+- **Fix:** `47dd760`: added that starter. The 4 health tests then failed the same way as the app (`expected: 200 but was: 401`), and passed once `SecurityConfig` was written and imported into the web tests.
+- **What I learned:** Passing tests only prove what the test setup really loads.
+- **How to avoid it:** After a security change, also call the running app with `curl`, and keep tests that expect a 401.
+- **Interview-story angle:** I caught a false pass: 56 passing tests and an app nobody could use.
+
+<a id="p1-05"></a>
+### P1-05: The app would not start because the database was down
+- **Phase / Date:** 1 / 2026-12-27
+- **Problem:** Startup failed: `Connection to localhost:5432 refused. Check that the hostname and port are correct and that the postmaster is accepting TCP/IP connections.`
+- **Root cause:** The Compose Postgres was stopped, probably by an overnight WSL restart (not confirmed). Since we added Flyway, migrations run at startup, so a missing database stops the app. Before that, `/health` would just have reported DOWN.
+- **Fix:** `docker compose up -d --wait`. The data was still there, because it lives in a named volume.
+- **What I learned:** Adding migrations turned the database into a startup requirement.
+- **How to avoid it:** Start Compose before the app. The reminder is in `CLAUDE.md`.
+- **Interview-story angle:** I can discuss failing at startup versus starting in a degraded state.
+
+<a id="p1-04"></a>
+### P1-04: The password length error named a field that doesn't exist
+- **Phase / Date:** 1 / 2026-12-27
+- **Problem:** A password over BCrypt's 72-byte limit gave a 400, but the error was reported under a name taken from our method `isPasswordWithinBcryptLimit()` instead of `password`. A frontend couldn't show it next to the right box.
+- **Root cause:** Bean Validation names an `@AssertTrue` rule after its method. `@Size` was no substitute, because it counts characters and BCrypt's limit is in bytes.
+- **Fix:** `90d0b6e`: a custom annotation, `@MaxUtf8Bytes(72)`, placed on the `password` field.
+- **What I learned:** Error responses are part of the API, and characters are not bytes.
+- **How to avoid it:** Put a rule on the field it describes, and test the field name in the error.
+- **Interview-story angle:** I wrote a custom validator because BCrypt's limit is in bytes and the error had to point at the right field.
+
+<a id="p1-03"></a>
+### P1-03: A setting was silently ignored because of YAML indentation
+- **Phase / Date:** 1 / 2026-12-25
+- **Problem:** `HealthControllerTest` failed twice: `expected: application/problem+json`, with `Content type = null`. The app started with no warning.
+- **Root cause:** In `application.yml`, `mvc:` was indented 4 spaces instead of 2. That put the setting under the wrong parent key, where Spring has no such setting, so it was ignored.
+- **Fix:** Moved `mvc:` back to 2 spaces (`c7857e1`).
+- **What I learned:** In YAML, indentation decides the meaning, and Spring ignores keys it doesn't know.
+- **How to avoid it:** Write a test that fails when the setting is off. If a setting does nothing, check its indentation first.
+- **Interview-story angle:** A test caught a configuration mistake that the framework accepted silently.
+
+<a id="p1-02"></a>
+### P1-02: Every test run printed Mockito and JVM warnings
+- **Phase / Date:** 1 / 2026-12-25 (first seen in Phase 0)
+- **Problem:** `Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK.` and `WARNING: A Java agent has been loaded dynamically`. After the agent fix, `Sharing is only supported for boot loader classes` still appeared.
+- **Root cause:** Mockito attached itself to the JVM while it was running, which future Java versions will block by default. Loading an agent also disables part of the JVM's class cache, which prints the last warning.
+- **Fix:** `70a3322`: surefire loads Mockito with `-javaagent` at startup and passes `-Xshare:off`.
+- **What I learned:** Maven runs tests in a separate JVM, and `argLine` sets that JVM's options.
+- **How to avoid it:** Fix warnings about future removals early, while they are still only warnings.
+- **Interview-story angle:** I fixed a deprecation before a Java upgrade could break the build.
+
+<a id="p1-01"></a>
+### P1-01: This machine could not reach GitHub over SSH
+- **Phase / Date:** 1 / 2026-12-25 (while planning Phase 1)
+- **Problem:** `git@github.com: Permission denied (publickey).`
+- **Root cause:** There was no SSH key on this machine, and the `gh` tool wasn't installed.
+- **Fix:** Pushed over HTTPS instead. `main` reached GitHub the same day.
+- **What I learned:** SSH and HTTPS remotes use different credentials.
+- **How to avoid it:** On a new machine, test access with `ssh -T git@github.com`, or use HTTPS from the start.
+- **Interview-story angle:** Minor setup issue; not worth telling as a story.
+
+---
+
+## Phase 0: setup + hello world
+
+There is no Phase 0 note yet, so these entries are linked only from here.
+
+<a id="p0-09"></a>
+### P0-09: The Phase 0 merge had no `main` to merge into
+- **Phase / Date:** 0 / 2026-12-25
+- **Problem:** No `main` branch existed when Phase 0 was approved. The first merge attempt then failed with `error: could not read file '-'`.
+- **Root cause:** The repo's first commit was made on `phase-0-setup`. Separately, `git merge` can't read its message from standard input the way `git commit -F -` can.
+- **Fix:** Created `main` at the first commit, `b6e9133`, and merged with the message in a file (`3efd573`).
+- **What I learned:** A branch exists only once it points at a commit, and similar git commands don't always share options.
+- **How to avoid it:** Make the first commit on `main`, then create the phase branch.
+- **Interview-story angle:** Minor; shows I can repair a repo's history without losing work.
+
+<a id="p0-08"></a>
+### P0-08: AskNotes crashed when run without arguments
+- **Phase / Date:** 0 / 2026-12-20
+- **Problem:** It printed the usage line and then crashed: `java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0`.
+- **Root cause:** The argument check printed a message but didn't stop the program, which went on to read `args[0]`.
+- **Fix:** Added `System.exit(2)` after the usage message (in `15476e6`).
+- **What I learned:** A check that doesn't stop execution protects nothing.
+- **How to avoid it:** Try every command-line tool with no arguments and with bad ones.
+- **Interview-story angle:** Testing the error paths by hand found a bug the normal path hid.
+
+<a id="p0-07"></a>
+### P0-07: The fake embedder ranked an unrelated passage second
+- **Phase / Date:** 0 / 2026-12-20
+- **Problem:** In the AskNotes demo, a passage about binary search and photosynthesis scored 0.185 and came second, ahead of the relevant UDP passage.
+- **Root cause:** `FakeEmbedder` counts every word equally. The passage contained "the" five times, and the question also contained "the".
+- **Fix:** None, on purpose. The fake exists for fast offline tests, and real embeddings arrive in Phase 2. The weakness is written down in `CLAUDE.md`.
+- **What I learned:** Word overlap is not meaning, and a test double has limits worth documenting.
+- **How to avoid it:** Never judge search quality with the fake. Use the Phase 3 evaluation set with real embeddings.
+- **Interview-story angle:** I saw for myself why RAG needs semantic embeddings instead of word counts.
+
+<a id="p0-06"></a>
+### P0-06: `BUILD SUCCESS` for a file that was never compiled
+- **Phase / Date:** 0 / 2026-12-12
+- **Problem:** The build passed, but `EmbeddingProvider.java` had been saved in `backend/src/main/` instead of `src/main/java/...`. Once moved, it failed to compile with `= expected` at line 9.
+- **Root cause:** Maven only compiles files under `src/main/java`. The wrong folder hid a second mistake: `int dimensions;` without `()`, which declares a constant, not a method.
+- **Fix:** Moved the file and wrote `int dimensions();` (in `81c0765`).
+- **What I learned:** A successful build says nothing about files the build never saw.
+- **How to avoid it:** Check the `Compiling N source files` line after adding a file.
+- **Interview-story angle:** I learned to check what a passing build actually covered.
+
+<a id="p0-05"></a>
+### P0-05: A check ran in the real project instead of a scratch copy
+- **Phase / Date:** 0 / 2026-12-10
+- **Problem:** Claude's script printed `cd: .../scratchpad/pomcheck: No such file or directory` and kept going, so `mvn verify` ran inside the real `backend/`.
+- **Root cause:** The scratch folder had been cleared, and the script didn't stop at the failed `cd`.
+- **Fix:** Checked the repo: no source file had changed and only `target/` was rebuilt. Re-ran in a new scratch folder with the script set to stop at the first error.
+- **What I learned:** By default, a shell script continues after a failed command.
+- **How to avoid it:** Start scripts with `set -euo pipefail`, or write `cd dir && command`.
+- **Interview-story angle:** A harmless near miss that shows why scripts should stop at the first error.
+
+<a id="p0-04"></a>
+### P0-04: Typos in error messages
+- **Phase / Date:** 0 / 2026-12-09 to 2026-12-20
+- **Problem:** Four messages were wrong: `got-1` (missing space) in `Chunk`, `dimenstions` in `FakeEmbedder`, `vector length differ` in `InMemoryVectorStore`, and a missing colon after `usage` in `AskNotes`.
+- **Root cause:** Typing slips. The compiler doesn't check text inside strings, and no test checked the wording.
+- **Fix:** Corrected during review, before each commit.
+- **What I learned:** Error messages get searched during an incident, so spelling matters.
+- **How to avoid it:** Read messages aloud in review, and test the ones clients see.
+- **Interview-story angle:** Minor; an example of what code review catches and a compiler can't.
+
+<a id="p0-03"></a>
+### P0-03: Documentation files were committed as executable
+- **Phase / Date:** 0 / 2026-12-09
+- **Problem:** `CLAUDE.md`, `WORKING_STYLE.md` and `docs/DESIGN.md` were committed with mode `100755` (executable) instead of `100644`.
+- **Root cause:** Windows file modes: files coming from the Windows side usually appear executable in WSL, because Windows has no matching permission bit. How these files were copied was not recorded.
+- **Fix:** `652af94`: `mode change 100755 => 100644` on all three.
+- **What I learned:** Git tracks the executable bit, so a file can change without its content changing.
+- **How to avoid it:** Create files inside WSL, keep the repo off `/mnt/c`, and read `git status` and `git diff` before the first commit.
+- **Interview-story angle:** Minor; shows I understand what git stores besides content.
+
+<a id="p0-02"></a>
+### P0-02: Choosing how to run Docker on a small Windows laptop
+- **Phase / Date:** 0 / by 2026-12-09
+- **Problem:** We needed Docker under WSL2 with only about 3.8 GiB of RAM visible. This was a choice, not a failure: no error was recorded.
+- **Root cause:** Docker Desktop is an extra Windows application on a laptop that is already short of memory. The original reasoning was not written down, and we didn't measure the difference.
+- **Fix:** Installed Ubuntu's own Docker engine inside WSL and added the user to the `docker` group.
+- **What I learned:** Docker Desktop is optional: the engine runs directly in WSL's Linux.
+- **How to avoid it:** Write down the reason for an environment choice on the day it is made.
+- **Interview-story angle:** I picked the lighter Docker setup for my hardware, and can say honestly that I didn't benchmark it.
+
+<a id="p0-01"></a>
+### P0-01: The WSL project folder could not be added in the Windows app
+- **Phase / Date:** 0 / date not recorded
+- **Problem:** The project folder inside WSL could not be added in the Windows app. Logged from my own account: the exact error was not saved.
+- **Root cause:** Not recorded. The folder is on WSL's Linux filesystem, which Windows apps reach only through a network-style path (`\\wsl.localhost\...`), and some don't accept one. That is a likely cause, not a confirmed one.
+- **Fix:** Not recorded in the repo. The project has since been worked on through VS Code connected to WSL, and it stayed on the Linux filesystem.
+- **What I learned:** Windows and WSL have separate filesystems, and tools must support crossing between them.
+- **How to avoid it:** Use tools that run inside WSL or connect to it. Save the exact error when something fails.
+- **Interview-story angle:** Minor setup issue; not worth telling as a story.
+
+---
+
+## Known risks ahead (Phases 2-8)
+
+None of these has happened yet. "Plan" is what we intend to do, not something already built.
+
+| ID | Phase | Risk | Why we expect it | Plan | Status |
+|---|---|---|---|---|---|
+| R01 | 2-4 | Gemini per-minute rate limits (429 errors) | Free tier, and one document can need many embedding calls | Batch calls, retry with exponential backoff and jitter, Redis token bucket from Phase 3 | predicted |
+| R02 | 2-4 | Gemini daily quota runs out during development or a demo | The quota resets only at midnight Pacific (1:30 PM IST in winter) | Use fakes in tests, cache embeddings by text hash, check the live limits in AI Studio, keep a demo document already processed | predicted |
+| R03 | 2 | An embedding batch fails halfway | One bad or oversized chunk, or a 429, can fail a whole batch | Small batches, retry only what failed, save progress, mark the document FAILED when retries run out | predicted |
+| R04 | 2 | PDF and PPT files give poor or no text | Scanned PDFs are images, columns and tables lose their order, and slides hold little text | Test with real class files, detect empty extraction and report it clearly, keep page and slide numbers | predicted |
+| R05 | 2 | A damaged or hostile file uses too much memory or time | We check only the first bytes and the extension; PPTX is a ZIP that can expand enormously | Limits on extracted text and parsing time, and test with broken files | predicted |
+| R06 | 2 | Documents get stuck in PROCESSING, or an upload is never processed | The upload event is in memory, so a crash loses it | Handle the event after commit, and re-queue unfinished documents at startup | predicted |
+| R07 | 2-3 | SSE authentication | The browser's `EventSource` can't send an `Authorization` header | Read the stream with `fetch`; fallback is a single-use 60-second ticket | predicted |
+| R08 | 2-3 | SSE connections drop or outlive the token | Proxies close idle streams, and tokens last 60 minutes | Heartbeats, reconnect, and reload the status after reconnecting | predicted |
+| R09 | 2-3 | Vectors from different models get mixed | Switching to the Ollama fallback changes the vector space, even at the same size | Store `embedding_model` with each vector, filter by it, and re-embed by script | predicted |
+| R10 | 3 | Answers cite the wrong source or invent facts | Retrieval can miss, and models can answer without evidence | Evaluation set with expected pages, and allow "not in your documents" | predicted |
+| R11 | 3 | Large uploads show a connection reset in the browser | Seen with the JDK client in [P1-12](#p1-12); browsers are untested | Check the file size before uploading | predicted |
+| R12 | 4 | The agent loops, or obeys instructions hidden in a document | Tool calling is open-ended, and uploaded text is untrusted | Step limit, checked tool arguments, every tool limited to the current user | predicted |
+| R13 | 5 | Queue retries process a message twice | Queues deliver at least once, so duplicates are normal | Make ingestion idempotent, with a unique key per document and chunk | predicted |
+| R14 | 5 | A bad message is retried forever | A file that can't be parsed fails every time | Retry limit, then a dead-letter queue that we can inspect | predicted |
+| R15 | 5 | The database commits but the message is never sent | They are two separate systems | Outbox table written in the same transaction | predicted |
+| R16 | 5 | Load-test numbers are misleading | The load generator and the app share one small laptop | Use fakes, record machine and commit, and report limits honestly | predicted |
+| R17 | 5-7 | 3.8 GiB of RAM is too little for many services | Each JVM needs about 400 MB (planning number), plus Postgres, Redis, a queue and VS Code; already felt in [P1-08](#p1-08) | Heap caps, `mem_limit`, Compose profiles, only 2-3 services at a time | predicted |
+| R18 | 6 | Splitting the monolith breaks things that were simple | Method calls become network calls, and a single transaction can no longer cover two services | Split one service at a time, keep the Modulith boundaries, add timeouts, and split only for a measured reason | predicted |
+| R19 | 6 | Shared database or shared JWT secret between services | `documents.owner_id` references `users`, and HS256 lets every verifier also sign | Decide who owns each table, and move to RS256 | predicted |
+| R20 | 7 | Traces break between services, and Kubernetes doesn't fit | Trace context must cross HTTP and the queue, and a cluster needs memory we may not have | Test one request end to end; drop Kubernetes if it doesn't fit | predicted |
+| R21 | 8 | Benchmarks can't be reproduced, or free hosting is too small | Results depend on the machine, and free plans limit memory | Scripted benchmarks with recorded environment; deploy only if it fits | predicted |
+
+---
+
+## Template for new entries
+
+```
+<a id="pN-NN"></a>
+### PN-NN: short title
+- **Phase / Date:**
+- **Problem:** symptom and exact error
+- **Root cause:** say so if it is not proven
+- **Fix:** with the commit hash, if it is already known
+- **What I learned:**
+- **How to avoid it:**
+- **Interview-story angle:** one line
+- **Status:** happened (was RNN)      <- only for a risk that came true
+```

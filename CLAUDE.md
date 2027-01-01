@@ -22,6 +22,10 @@ The person has a resume deadline and no longer types the code.
    (Testcontainers in tests is testing, not infra.)
 6. If a resume claim can't be backed by code or a real benchmark, say so and suggest honest wording.
 7. Ask, don't guess, when something is ambiguous.
+8. Keep docs/DIFFICULTIES.md updated: every problem we hit gets an entry in the same commit as its
+   fix (template at the end of that file; exact error text, only real events, say when a cause is
+   unproven). Every phase note has a "Difficulties" section linking to its entries. When a
+   predicted risk happens, turn it into an entry marked "happened" and remove it from the table.
 The term-source habit (rule 9) continues inside the phase notes; docs/GLOSSARY.md is updated per phase.
 
 ## What this project is
@@ -82,7 +86,7 @@ backend/      one Maven build (pom.xml); src/main/java/io/github/himanshu34562/s
 frontend/     React + TypeScript, from Phase 3
 compose.yaml  postgres+pgvector, redis, later the queue
 scripts/      load tests, re-embed, helpers
-docs/         DESIGN.md, DECISIONS.md, GLOSSARY.md, diagrams
+docs/         DESIGN.md, DECISIONS.md, DIFFICULTIES.md, GLOSSARY.md, phases/, diagrams
 results/      benchmark output (machine, environment and commit recorded with every result)
 ```
 Maven keeps tests in `src/test/java` (not a top-level `tests/`). Schema changes are Flyway SQL
@@ -156,7 +160,7 @@ in `docs/DECISIONS.md`; README.md created.
 - Test catches: `jwt.getIssuer()` fails for a non-URL issuer (use `getClaimAsString("iss")`);
   `UploadLimitOverHttpTest` uses a raw socket: with the JDK HttpClient it was flaky, because
   Tomcat closes after a 413 and the client drops the response on "Broken pipe"
-  (`swallowAbortedUploads` made it worse; the server is fine).
+  (`swallowAbortedUploads` did not fix it; the server is fine). See DIFFICULTIES.md P1-12.
 - CI: `.github/workflows/ci.yml` (checkout@v7, setup-java@v6 temurin 21 + maven cache,
   `mvn -B verify`, upload-artifact@v7 on failure). Has never run: needs a push (ask first).
 - Infra still to do by the person (guide, don't do): create `.env` with `JWT_SECRET`, start
