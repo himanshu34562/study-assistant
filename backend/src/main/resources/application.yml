@@ -37,3 +37,14 @@ app:
     workers: 1              # documents processed at once; 1 because the heap is 256 MB
     queue-capacity: 100     # waiting in memory; the rest wait in the database
     sweep-interval: 30s     # how often to look for waiting documents that nobody picked up
+  embedding:
+    provider: ${EMBEDDING_PROVIDER:gemini}  # gemini, or fake (no network; word overlap, not meaning)
+    gemini:
+      api-key: ${GEMINI_API_KEY:}           # empty -> startup stops with a message saying what to set
+      base-url: https://generativelanguage.googleapis.com
+      model: gemini-embedding-2
+      timeout: 30s
+    retry:                # waits of about 2, 4, 8, 16, 32 s: long enough to outlast a per-minute limit
+      max-attempts: 6
+      initial-delay: 2s
+      max-delay: 65s      # asked to wait longer than this -> give up, the document is marked FAILED
