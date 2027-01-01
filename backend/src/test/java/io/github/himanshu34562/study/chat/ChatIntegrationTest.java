@@ -11,8 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import io.github.himanshu34562.study.ApiClient;
 import io.github.himanshu34562.study.TestcontainersConfiguration;
@@ -27,6 +29,9 @@ class ChatIntegrationTest {
 
     @Autowired
     private MockMvcTester mvc;
+
+    @Autowired
+    private StringRedisTemplate redis;
 
     private ApiClient user;
 
@@ -72,6 +77,34 @@ class ChatIntegrationTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(json(stranger.get("/conversations"))).isEmpty();
         assertThat(json(stranger.post("/chat", "{\"question\": \"secret plan\"}")).get("citations")).isEmpty();
+    }
+
+    @Test
+    void theSameQuestionIsAnsweredFromTheCacheUntilTheLibraryChanges() {
+        user.uploadReady("a.pdf", SampleFiles.pdf("tcp is reliable"));
+        String question = "{\"question\": \"is tcp reliable\"}";
+        JsonNode first = json(user.post("/chat", question));
+        int cached = redis.keys("answer:*").size();
+
+        JsonNode second = json(user.post("/chat", "{\"question\": \" Is TCP  reliable \"}"));
+        assertThat(second.get("answer")).isEqualTo(first.get("answer"));  // quotes the first wording
+        assertThat(second.get("conversationId")).isNotEqualTo(first.get("conversationId"));
+        assertThat(redis.keys("answer:*")).hasSize(cached);
+
+        user.uploadReady("b.pdf", SampleFiles.pdf("tcp again"));
+        user.post("/chat", question);
+        assertThat(redis.keys("answer:*")).hasSize(cached + 1);
+    }
+
+    @Test
+    void askingTooOftenIs429WithRetryAfter() {
+        for (int i = 0; i < 5; i++) {
+            assertThat(user.post("/chat", "{\"question\": \"x\"}")).hasStatusOk();
+        }
+        MvcTestResult refused = user.post("/chat", "{\"question\": \"x\"}");
+        assertThat(refused).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(Integer.parseInt(refused.getResponse().getHeader("Retry-After"))).isBetween(1, 6);
+        assertThat(new ApiClient(mvc).post("/chat", "{\"question\": \"x\"}")).hasStatusOk();  // others can go on
     }
 
     @Test

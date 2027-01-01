@@ -11,10 +11,12 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +28,7 @@ import io.github.himanshu34562.study.common.ai.AiException;
 import io.github.himanshu34562.study.common.ai.ChatProvider;
 import io.github.himanshu34562.study.common.ai.ChatProvider.ChatResult;
 import io.github.himanshu34562.study.common.ai.ChatProvider.Message;
+import io.github.himanshu34562.study.common.limit.UserLimit;
 import io.github.himanshu34562.study.ingestion.ChunkSearch;
 import io.github.himanshu34562.study.ingestion.Passage;
 
@@ -39,7 +42,9 @@ class ChatServiceTest {
     private final ChunkSearch search = mock(ChunkSearch.class);
     private final ChatProvider model = mock(ChatProvider.class);
     private final ConversationRepository conversations = mock(ConversationRepository.class);
-    private final ChatService service = new ChatService(search, model, conversations);
+    private final AnswerCache cache = mock(AnswerCache.class);
+    private final UserLimit limit = mock(UserLimit.class);
+    private final ChatService service = new ChatService(search, model, conversations, cache, limit);
 
     @BeforeEach
     void setUp() {
@@ -55,6 +60,28 @@ class ChatServiceTest {
         assertThat(reply.conversationId()).isEqualTo(CHAT);
         assertThat(reply.answer().citations()).singleElement().satisfies(c -> assertThat(c.page()).isEqualTo(3));
         then(conversations).should().saveExchange(null, USER, "What is TCP?", "What  is\nTCP?", reply.answer());
+    }
+
+    @Test
+    void aCachedAnswerCostsNoAiCall() {
+        Answer stored = new Answer("old [1]", List.of(new Citation(1, null, "net.pdf", 3, "x")), "m");
+        given(cache.key(any(), any(), any())).willReturn("k");
+        given(cache.get("k")).willReturn(Optional.of(stored));
+
+        assertThat(service.ask(USER, null, "x").answer()).isEqualTo(stored);
+        then(search).should(never()).search(any(), any(), anyInt());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void onlyAnswersWithEvidenceAreCached() {
+        given(cache.key(any(), any(), any())).willReturn("k");
+        Answer answer = service.ask(USER, null, "x").answer();
+        then(cache).should().put("k", answer);
+
+        given(model.chat(anyList())).willReturn(new ChatResult(RagPrompt.NOT_FOUND, "m", false));
+        service.ask(USER, null, "y");
+        then(cache).should(times(1)).put(any(), any());
     }
 
     @Test

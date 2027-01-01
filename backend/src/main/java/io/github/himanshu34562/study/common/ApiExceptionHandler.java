@@ -17,11 +17,13 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import io.github.himanshu34562.study.common.ai.AiException;
+import io.github.himanshu34562.study.common.limit.TooManyRequestsException;
 
 /**
  * App-wide handler for Spring MVC's own errors (404, 405, 400...), all as RFC 9457 problem+json.
  * Replaces Spring Boot's default one (Boot backs off when a ResponseEntityExceptionHandler bean
- * exists). Two additions: validation errors list every bad field, and a failed AI call is a 503.
+ * exists). Additions: validation errors list every bad field, a failed AI call is a
+ * 503, and asking too often is a 429 with Retry-After.
  */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -39,6 +41,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 "The AI service is busy or its free quota is used up. Try again later.");
         problem.setTitle("AI not available");
         return problem;
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> tooManyRequests(TooManyRequestsException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                "Too many questions in a short time. Try again in " + e.retryAfterSeconds() + " s.");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfterSeconds())).body(problem);
     }
 
     // Signature must match the parent exactly; @Override makes the compiler check it.

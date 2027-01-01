@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -58,6 +60,18 @@ class RetrierTest {
         assertThatThrownBy(() -> retrier.call(() -> failTimes(1, temporary(Duration.ofHours(3)))))
                 .isInstanceOf(AiException.class);
         assertThat(calls).isEqualTo(1);
+    }
+
+    @Test
+    void ourOwnLimitDelaysTheCallBeforeItIsMade() {
+        Deque<Duration> waits = new ArrayDeque<>(List.of(Duration.ofSeconds(4), Duration.ZERO));
+        Retrier limited = new Retrier(new RetrySettings(4, Duration.ofSeconds(2), Duration.ofSeconds(6)), slept::add,
+                waits::remove);
+
+        assertThat(limited.call(() -> failTimes(0, null))).isEqualTo("ok");
+
+        assertThat(calls).isEqualTo(1);
+        assertThat(slept).containsExactly(Duration.ofSeconds(4));
     }
 
     @Test

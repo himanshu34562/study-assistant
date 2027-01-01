@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import io.github.himanshu34562.study.common.limit.RateLimit;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -14,4 +15,5 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties("app.chat")
 record ChatProperties(@NotNull AiProvider provider, @NotBlank String model, String fallbackModel,
-        @NotNull Duration timeout, @Min(1) int maxOutputTokens, @NotNull @Valid RetrySettings retry) {}
+        @NotNull Duration timeout, @Min(1) int maxOutputTokens, @NotNull @Valid RateLimit limit,
+        @NotNull @Valid RetrySettings retry) {}

@@ -11,6 +11,7 @@ import io.github.himanshu34562.study.common.ai.ChatProvider;
 import io.github.himanshu34562.study.common.ai.ChatProvider.ChatResult;
 import io.github.himanshu34562.study.common.ai.ChatProvider.Message;
 import io.github.himanshu34562.study.common.ai.ChatProvider.Role;
+import io.github.himanshu34562.study.common.limit.UserLimit;
 import io.github.himanshu34562.study.ingestion.ChunkSearch;
 import io.github.himanshu34562.study.ingestion.Passage;
 
@@ -29,19 +30,37 @@ class ChatService {
     private final ChunkSearch search;
     private final ChatProvider chat;
     private final ConversationRepository conversations;
+    private final AnswerCache cache;
+    private final UserLimit limit;
 
     record Reply(UUID conversationId, Answer answer) {}
 
-    ChatService(ChunkSearch search, ChatProvider chat, ConversationRepository conversations) {
+    ChatService(ChunkSearch search, ChatProvider chat, ConversationRepository conversations,
+            AnswerCache cache, UserLimit limit) {
         this.search = search;
         this.chat = chat;
         this.conversations = conversations;
+        this.cache = cache;
+        this.limit = limit;
     }
 
     Reply ask(UUID userId, UUID conversationId, String question) {
         List<Message> history = conversationId == null ? List.of() : history(userId, conversationId);
-        Answer answer = answer(userId, history, question);
+        limit.check(userId);
+        Answer answer = history.isEmpty() ? cachedAnswer(userId, question) : answer(userId, history, question);
         return new Reply(conversations.saveExchange(conversationId, userId, title(question), question, answer), answer);
+    }
+
+    // Only for the first question of a conversation: later answers also depend on what came before.
+    private Answer cachedAnswer(UUID userId, String question) {
+        String key = cache.key(userId, search.libraryVersion(userId), question);
+        return cache.get(key).orElseGet(() -> {
+            Answer answer = answer(userId, List.of(), question);
+            if (!answer.citations().isEmpty()) {  // "not found" gets a fresh chance next time
+                cache.put(key, answer);
+            }
+            return answer;
+        });
     }
 
     private Answer answer(UUID userId, List<Message> history, String question) {

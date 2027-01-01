@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import io.github.himanshu34562.study.common.limit.RateLimit;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,4 +17,5 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties("app.embedding")
 record EmbeddingProperties(@NotNull AiProvider provider, @NotBlank String model, @NotNull Duration timeout,
-        @NotNull @Valid RetrySettings retry, @NotNull @Valid RetrySettings queryRetry) {}
+        @NotNull @Valid RetrySettings retry, @NotNull @Valid RateLimit limit,
+        @NotNull @Valid RetrySettings queryRetry, @NotNull @Valid RateLimit queryLimit) {}
