@@ -23,13 +23,14 @@ The agent and the split into services are planned (see `docs/DESIGN.md`), not bu
 - A small web page for all of this (React + TypeScript).
 - Redis rate limits and an answer cache; a second Gemini model when the first is busy. Without Redis
   the app still works.
-- An evaluation script for search and citations. First result on 24 synthetic pages: right page first
-  in 32 of 32 questions. That set is too easy to say much; see the Phase 3 note, section 7.
+- An evaluation script for search and citations. On a real 21-slide lecture (34 questions, one run) the
+  right slide came first for 29 and was in the top 3 for all. Small sample; details and limits are in
+  the Phase 3 note, section 7.
 - Embeddings and chat use Gemini's free tier, or offline fakes (`EMBEDDING_PROVIDER=fake`,
   `CHAT_PROVIDER=fake`). The
   automated tests use a local stand-in; the real service was checked by hand.
 - Errors come back as RFC 9457 `application/problem+json`.
-- 177 unit and integration tests (Testcontainers Postgres), a Spring Modulith boundary test, and
+- 179 unit and integration tests (Testcontainers Postgres), a Spring Modulith boundary test, and
   GitHub Actions CI.
 
 ## Stack
@@ -45,7 +46,7 @@ Requirements: Java 21, Maven, Docker, Node 20.19 or newer.
 
 ```bash
 # tests (Docker must be running; Testcontainers starts its own Postgres)
-cd backend && mvn verify          # expect: Tests run: 177, Failures: 0 ... BUILD SUCCESS
+cd backend && mvn verify          # expect: Tests run: 179, Failures: 0 ... BUILD SUCCESS
 
 # local app
 cp .env.example .env              # then set JWT_SECRET (openssl rand -base64 48) and GEMINI_API_KEY,
@@ -78,5 +79,5 @@ docs/       DESIGN.md (plan), DECISIONS.md, DIFFICULTIES.md (problems hit and ri
 ## Limitations (current)
 
 No refresh tokens or login rate limiting yet. Scanned PDFs (images) are refused:
-there is no OCR. Only one copy of the app may run at a time. No benchmarks yet, so this README makes
+there is no OCR, and diagrams are not read. Only one copy of the app may run at a time. No benchmarks yet, so this README makes
 no performance or search-quality claims. The full lists are in section 9 of each phase note.

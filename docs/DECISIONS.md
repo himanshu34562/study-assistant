@@ -63,4 +63,5 @@ The rejected alternatives are in `docs/phases/phase-3-rag-chat.md`, section 4.
 | D28 | 2027-01-01 | Redis only for rate limits and the answer cache; the app works without it | A helper must not become a single point of failure |
 | D29 | 2027-01-01 | Answer cache key = user + library version + prompt version + question, 1 day; first questions only | No deleting on changes; follow-ups depend on their history |
 | D30 | 2027-01-01 | Frontend without UI library, router or Markdown; token in `sessionStorage`; Vite proxy instead of CORS | Small enough to learn; text is never inserted as HTML |
-| D31 | 2027-01-01 | Evaluation on synthetic notes first, results in `results/` | Nothing private goes to Google. Too easy (100%): a set from real class notes must follow |
+| D31 | 2027-01-01 | Evaluation on synthetic notes first, results in `results/` | Nothing private goes to Google. Too easy (100%), so a real lecture followed the same day: hit@1 29/34, hit@3 34/34 |
+| D32 | 2027-01-01 | Embedding limits: 100 texts a minute in total, documents 50 + 20 burst, questions 20 + 10 burst | AI Studio: 100 RPM, 30K TPM, 1,000 RPD, and every text counts (P3-03) |

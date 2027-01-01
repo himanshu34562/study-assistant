@@ -1,8 +1,8 @@
 # Phase 3: RAG chat + frontend start
 
 Branch `phase-3-rag-chat`, on top of `main` (`f4d1cc8`).
-177 backend tests and 4 frontend tests, all green (WSL2 Ubuntu 24.04, Java 21 Temurin, Node 20.20.2,
-commit `d1c38e5`). The backend tests ran in two parallel halves (170 + 7), not as one `mvn verify`.
+179 backend tests and 4 frontend tests, all green (WSL2 Ubuntu 24.04, Java 21 Temurin, Node 20.20.2,
+commit `9f84a45`). The backend tests ran in two parallel halves (172 + 7), not as one `mvn verify`.
 
 Read this top to bottom once. Sections 4-6 are the reference you come back to.
 
@@ -35,6 +35,7 @@ was found.** The model never sees all your notes, only the 6 passages closest to
 | 3d | `f227804` | Redis: rate limits (token bucket) and the answer cache |
 | 3e, 3f | `fa7dc1a` | Evaluation set and script; React frontend; CI job for it |
 | fix | `d1c38e5` | Prompt: cite a source in yes/no answers too |
+| fix | `06d8409` | Rate limit counts every text; evaluation with your own PDF |
 
 ---
 
@@ -180,7 +181,27 @@ question and answer, is in `results/`.
 - One run each, and model answers vary. Of the 76 answers, 21 came from the fallback model, because of
   our own rate limit.
 
-The next useful step is a set from **your real class PDFs**: about 30 questions whose page you know.
+### Real lecture slides
+
+A 21-slide lecture on ZK rollups, 42 questions, commit `9f84a45`, 2027-01-01, one run.
+
+| | Result |
+|---|---|
+| Right page first (hit@1) | **29/34** |
+| Right page in the first 3 (hit@3) | 34/34 |
+| MRR | 0.926 |
+| Answer cites the right page, and no other | 34/34 |
+| Says "not in your documents", on-topic questions the slides don't cover | 6/6 |
+| Answer is only inside a picture | **0/2** |
+
+- **Why 5 misses at first place:** neighbouring slides repeat each other. The right one was second in
+  all 5 cases. Sending 6 passages to the model makes up for it.
+- **Pictures are not read.** Slide 2 is a diagram, and the app sees only its title. The answer was an
+  honest "I could not find this", not an invention.
+- Claude wrote the questions from the slides, so check them: `scripts/eval/questions-zk-rollups.json`.
+  Questions from someone who hasn't read the code would be stronger. 34 questions on one lecture is
+  still a small sample: with 21 chunks, 6 passages are more than a quarter of the document.
+- The PDF and the answers stay out of the public repo (`results/private/` is ignored by git).
 
 ---
 
@@ -188,11 +209,11 @@ The next useful step is a set from **your real class PDFs**: about 30 questions 
 
 ### Tests (Docker must be running)
 ```bash
-cd ~/final_projects/study-assistant/backend && mvn verify     # Tests run: 177, Failures: 0
+cd ~/final_projects/study-assistant/backend && mvn verify     # Tests run: 179, Failures: 0
 cd ../frontend && npm ci && npm test && npm run build         # 4 passed, then "built in ..."
 ```
 
-### Your infra step: add Redis to `compose.yaml`
+### Redis in `compose.yaml` (done)
 Under `services:`, next to `postgres:` (same indentation):
 ```yaml
   redis:
@@ -224,9 +245,10 @@ cd ~/final_projects/study-assistant/frontend && npm ci && npm run dev
 ```
 Open <http://localhost:5173>.
 
-### Evaluation (uses about 100 Gemini calls, takes some minutes)
+### Evaluation (uses about 100 of the 1,000 free embeddings a day, takes some minutes)
 Start the app with a higher user limit, or the script mostly waits:
-`APP_LIMITS_USER_PERMINUTE=60 java ...`. Then, in the repo root: `scripts/eval/run.py`.
+`APP_LIMITS_USER_PERMINUTE=60 java ...`. Then, in the repo root: `scripts/eval/run.py`,
+or with your own notes: `scripts/eval/run.py --pdf lecture.pdf --questions my-questions.json`.
 
 ### What was checked by hand
 On 2027-01-01 the packaged jar and the dev server were driven by a real Chromium: wrong password,
@@ -238,7 +260,8 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 
 ## 9. Known limitations (honest list)
 
-- **The evaluation is too easy** (section 7). No real class file has been used yet.
+- **The evaluation is small**: one real lecture and one easy synthetic set (section 7).
+- **Pictures and diagrams are not read**, only text. Formulas lose their layout.
 - **1,000 embedded texts a day** is the free limit, and every chunk and every question counts as one. A
   document of 500 chunks uses half of it. The limits of the two chat models are still guesses.
 - **The answer appears all at once.** Streaming it word by word is not built.
@@ -255,6 +278,7 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 
 ### Difficulties
 
+- [P3-04](../DIFFICULTIES.md#p3-04): diagrams and formulas in real slides are not read properly
 - [P3-03](../DIFFICULTIES.md#p3-03): our rate limit allowed twice as much as Google does
 - [P3-02](../DIFFICULTIES.md#p3-02): correct yes/no answers came back without a source
 - [P3-01](../DIFFICULTIES.md#p3-01): a model in Google's list could not be used
@@ -271,8 +295,9 @@ evaluation, which is why there is one.
 
 **2. How do you know that your retrieval works?**
 I measure it apart from the chat: questions with known pages, hit@k and MRR on `/search`. Then the
-whole answer: does it cite the right page, and does it refuse unanswerable questions? My first set
-scored 100%, which told me that the set was too easy to compare settings, not that I was finished.
+whole answer: does it cite the right page, and does it refuse unanswerable questions? My synthetic
+set scored 100%, so it was too easy to learn from. On a real lecture the right slide came first for 29 of
+34 questions and was in the top 3 for all. The misses were slides that repeat each other.
 
 **3. Explain the token bucket, and why Lua.**
 A bucket holds up to N tokens and refills at a steady rate; each call takes one. That allows short
@@ -299,5 +324,8 @@ must be there.
   fallback, so the app keeps working when a dependency fails."
 - "Wrote an evaluation harness for retrieval (hit@k, MRR) and citation correctness."
 
-**Don't write** "100% retrieval accuracy": the set is small, synthetic and too easy. Also not
+- With a number: "on a 34-question test from a real 21-slide lecture, the right slide ranked first for
+  85% and in the top 3 for all". Always name the size of the test.
+
+**Don't write** "100% retrieval accuracy" without that context. Also not
 supported: latency, number of users, and "microservices".
