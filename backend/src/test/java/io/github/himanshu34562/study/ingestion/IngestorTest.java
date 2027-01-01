@@ -27,7 +27,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import io.github.himanshu34562.study.common.ai.EmbeddingException;
+import io.github.himanshu34562.study.common.ai.AiException;
 import io.github.himanshu34562.study.common.ai.FakeEmbedder;
 import io.github.himanshu34562.study.common.ai.EmbeddingProvider;
 import io.github.himanshu34562.study.documents.DocumentProcessing;
@@ -91,7 +91,7 @@ class IngestorTest {
         doAnswer(call -> {
             List<String> texts = call.getArgument(0);
             if (texts.contains("c")) {
-                throw new EmbeddingException("Gemini answered HTTP 429", true, null, null);
+                throw new AiException("Gemini answered HTTP 429", true, null, null);
             }
             return call.callRealMethod();
         }).when(embedder).embed(anyList());

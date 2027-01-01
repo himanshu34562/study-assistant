@@ -192,6 +192,7 @@
                     <!-- Uploads written by tests land in target/, so mvn clean removes them. -->
                     <systemPropertyVariables>
                         <app.embedding.provider>fake</app.embedding.provider>
+                        <app.chat.provider>fake</app.chat.provider>
                         <app.storage.dir>${project.build.directory}/test-uploads</app.storage.dir>
                     </systemPropertyVariables>
                 </configuration>

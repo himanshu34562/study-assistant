@@ -10,7 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import io.github.himanshu34562.study.common.ai.EmbeddingException;
+import io.github.himanshu34562.study.common.ai.AiException;
 import io.github.himanshu34562.study.common.ai.EmbeddingProvider;
 import io.github.himanshu34562.study.documents.DocumentProcessing;
 import io.github.himanshu34562.study.documents.DocumentProcessing.Claimed;
@@ -111,7 +111,7 @@ class Ingestor {
     private static String reasonFor(RuntimeException e) {
         return switch (e) {
             case IngestionException known -> known.getMessage();
-            case EmbeddingException ai -> "The AI service is not available right now. Try again later.";
+            case AiException ai -> "The AI service is not available right now. Try again later.";
             default -> "Something went wrong while processing this file.";
         };
     }

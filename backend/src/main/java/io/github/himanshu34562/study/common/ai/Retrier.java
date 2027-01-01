@@ -24,10 +24,10 @@ final class Retrier {
         void sleep(Duration delay) throws InterruptedException;
     }
 
-    private final EmbeddingProperties.Retry settings;
+    private final RetrySettings settings;
     private final Sleeper sleeper;
 
-    Retrier(EmbeddingProperties.Retry settings, Sleeper sleeper) {
+    Retrier(RetrySettings settings, Sleeper sleeper) {
         this.settings = settings;
         this.sleeper = sleeper;
     }
@@ -36,7 +36,7 @@ final class Retrier {
         for (int attempt = 1; ; attempt++) {
             try {
                 return action.get();
-            } catch (EmbeddingException e) {
+            } catch (AiException e) {
                 if (!e.retryable() || attempt >= settings.maxAttempts()) {
                     throw e;
                 }

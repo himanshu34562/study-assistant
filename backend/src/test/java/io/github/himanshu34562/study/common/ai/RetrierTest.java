@@ -15,7 +15,7 @@ class RetrierTest {
 
     private final List<Duration> slept = new ArrayList<>();
     private final Retrier retrier = new Retrier(
-            new EmbeddingProperties.Retry(4, Duration.ofSeconds(2), Duration.ofSeconds(6)), slept::add);
+            new RetrySettings(4, Duration.ofSeconds(2), Duration.ofSeconds(6)), slept::add);
     private int calls;
 
     @AfterEach
@@ -38,13 +38,13 @@ class RetrierTest {
     @Test
     void givesUpAfterTheLastAttempt() {
         assertThatThrownBy(() -> retrier.call(() -> failTimes(99, temporary(null))))
-                .isInstanceOf(EmbeddingException.class);
+                .isInstanceOf(AiException.class);
         assertThat(calls).isEqualTo(4);
     }
 
     @Test
     void permanentErrorsAreNotRetried() {
-        assertThatThrownBy(() -> retrier.call(() -> failTimes(99, new EmbeddingException("bad key", false, null, null))))
+        assertThatThrownBy(() -> retrier.call(() -> failTimes(99, new AiException("bad key", false, null, null))))
                 .hasMessage("bad key");
         assertThat(calls).isEqualTo(1);
     }
@@ -56,28 +56,28 @@ class RetrierTest {
 
         calls = 0;
         assertThatThrownBy(() -> retrier.call(() -> failTimes(1, temporary(Duration.ofHours(3)))))
-                .isInstanceOf(EmbeddingException.class);
+                .isInstanceOf(AiException.class);
         assertThat(calls).isEqualTo(1);
     }
 
     @Test
     void interruptStopsTheWaitAndStaysVisible() {
-        Retrier interrupted = new Retrier(new EmbeddingProperties.Retry(4, Duration.ofSeconds(2), Duration.ofSeconds(6)),
+        Retrier interrupted = new Retrier(new RetrySettings(4, Duration.ofSeconds(2), Duration.ofSeconds(6)),
                 delay -> { throw new InterruptedException(); });
 
         assertThatThrownBy(() -> interrupted.call(() -> failTimes(99, temporary(null))))
-                .isInstanceOf(EmbeddingException.class);
+                .isInstanceOf(AiException.class);
         assertThat(Thread.currentThread().isInterrupted()).isTrue();
     }
 
-    private String failTimes(int times, EmbeddingException failure) {
+    private String failTimes(int times, AiException failure) {
         if (++calls <= times) {
             throw failure;
         }
         return "ok";
     }
 
-    private static EmbeddingException temporary(Duration retryAfter) {
-        return new EmbeddingException("busy", true, retryAfter, null);
+    private static AiException temporary(Duration retryAfter) {
+        return new AiException("busy", true, retryAfter, null);
     }
 }
