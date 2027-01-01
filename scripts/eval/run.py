@@ -67,17 +67,23 @@ def main():
     args = argparse.ArgumentParser()
     args.add_argument("--url", default="http://localhost:8080")
     args.add_argument("--no-chat", action="store_true", help="only measure the search")
+    args.add_argument("--pdf", type=pathlib.Path, help="your own PDF instead of the synthetic notes")
+    args.add_argument("--questions", type=pathlib.Path, default=HERE / "questions.json")
     args = args.parse_args()
-    corpus = json.loads((HERE / "corpus.json").read_text())
-    questions = json.loads((HERE / "questions.json").read_text())
+    if args.pdf:
+        filename, content, about = args.pdf.name, args.pdf.read_bytes(), f"{args.pdf.name} (real class notes, not in the repo)"
+    else:
+        corpus = json.loads((HERE / "corpus.json").read_text())
+        filename, content, about = corpus["filename"], pdf(corpus["pages"]), f"{len(corpus['pages'])} synthetic pages"
+    questions = json.loads(args.questions.read_text())
     api = Api(args.url)
 
     user = {"email": f"eval-{uuid.uuid4()}@example.com", "password": uuid.uuid4().hex}
     api.call("/auth/signup", user)
     api.token = api.call("/auth/login", user)["accessToken"]
     boundary = uuid.uuid4().hex
-    form = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{corpus["filename"]}"\r\n'
-            "Content-Type: application/pdf\r\n\r\n").encode() + pdf(corpus["pages"]) + f"\r\n--{boundary}--\r\n".encode()
+    form = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            "Content-Type: application/pdf\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
     document = api.call("/documents", form, f"multipart/form-data; boundary={boundary}")["id"]
     while (status := api.call(f"/documents/{document}"))["status"] not in ("READY", "FAILED"):
         time.sleep(1)
@@ -87,6 +93,8 @@ def main():
     rows = []
     for item in questions:
         row = {"question": item["q"], "expected": item["pages"]}
+        if item.get("figure"):  # the answer is only inside a picture, which we don't read
+            row["figure"] = True
         hits = api.call(f"/search?k={K}&q=" + urllib.parse.quote(item["q"]))
         row["found"] = [h["page"] for h in hits]
         row["scores"] = [round(h["score"], 3) for h in hits]
@@ -98,7 +106,8 @@ def main():
         print(".", end="", flush=True)
     print()
 
-    answerable = [r for r in rows if r["expected"]]
+    answerable = [r for r in rows if r["expected"] and not r.get("figure")]
+    figures = [r for r in rows if r.get("figure")]
     rank = lambda r: next((i for i, p in enumerate(r["found"], 1) if p in r["expected"]), None)
     share = lambda good, all_: f"{sum(map(bool, good))}/{len(all_)}"
     summary = {f"hit@{k}": share([(rank(r) or 99) <= k for r in answerable], answerable) for k in (1, 3, K)}
@@ -110,10 +119,20 @@ def main():
             [r["cited"] and set(r["cited"]) <= set(r["expected"]) for r in answerable], answerable)
         summary["says it is not in the documents"] = share([not r["cited"] for r in unanswerable], unanswerable)
 
+    if figures and not args.no_chat:
+        summary["answer only in a picture: cites the page"] = share([set(r["cited"]) & set(r["expected"]) for r in figures], figures)
+    if args.pdf and not args.no_chat:  # answers quote the notes, and results/ is public
+        private = ROOT / "results" / "private"
+        private.mkdir(parents=True, exist_ok=True)
+        (private / time.strftime("answers-%Y%m%d-%H%M%S.json")).write_text(
+            json.dumps([{k: r[k] for k in ("question", "answer", "cited")} for r in rows], indent=1, ensure_ascii=False))
+        for r in rows:
+            del r["answer"]
+
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True).stdout.strip()
     result = {"date": time.strftime("%Y-%m-%d %H:%M:%S %z"), "commit": git("rev-parse", "--short", "HEAD"),
               "uncommitted_changes": bool(git("status", "--porcelain")), "machine": platform.platform(),
-              "corpus": f"{len(corpus['pages'])} synthetic pages", "summary": summary, "questions": rows}
+              "corpus": about, "summary": summary, "questions": rows}
     (ROOT / "results").mkdir(exist_ok=True)
     path = ROOT / "results" / time.strftime("rag-eval-%Y%m%d-%H%M%S.json")
     path.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n")

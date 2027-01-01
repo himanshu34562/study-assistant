@@ -24,9 +24,9 @@ final class Retrier {
         void sleep(Duration delay) throws InterruptedException;
     }
 
-    /** Our own rate limit: how long to wait before the next call may go out, zero = now. */
+    /** Our own rate limit: how long to wait until this many requests may go out, zero = now. */
     interface Limit {
-        Duration take();
+        Duration take(int requests);
     }
 
     private final RetrySettings settings;
@@ -40,14 +40,15 @@ final class Retrier {
     }
 
     Retrier(RetrySettings settings, Sleeper sleeper) {
-        this(settings, sleeper, () -> Duration.ZERO);
+        this(settings, sleeper, requests -> Duration.ZERO);
     }
 
-    <T> T call(Supplier<T> action) {
+    /** requests = how many the service will count for this one call. */
+    <T> T call(int requests, Supplier<T> action) {
         for (int attempt = 1; ; attempt++) {
             try {
                 // Over our own limit is handled like a "too many requests" from the service.
-                Duration wait = limit.take();
+                Duration wait = limit.take(requests);
                 if (wait.isPositive()) {
                     throw new AiException("Our own rate limit is reached", true, wait, null);
                 }

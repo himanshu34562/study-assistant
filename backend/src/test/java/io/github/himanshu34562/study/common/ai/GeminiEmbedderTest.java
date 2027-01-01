@@ -56,6 +56,18 @@ class GeminiEmbedderTest {
     }
 
     @Test
+    void everyTextOfABatchCountsAgainstTheLimit() {
+        server.answer(200, vectors(768, 1f, 2f));
+        List<Integer> counted = new ArrayList<>();
+        Retrier counting = new Retrier(new RetrySettings(1, Duration.ofSeconds(1), Duration.ofSeconds(1)), slept::add,
+                requests -> { counted.add(requests); return Duration.ZERO; });
+
+        new GeminiEmbedder(server.client(), "m", counting, counting).embed(List.of("a", "b"));
+
+        assertThat(counted).containsExactly(2);
+    }
+
+    @Test
     void questionsGetTheQueryPrefix() {
         server.answer(200, vectors(768, 1f));
 

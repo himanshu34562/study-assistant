@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Embeddings from Gemini (batchEmbedContents): one HTTP call per embed(), several texts per call.
+ * A batch saves round trips but no quota: Google counts every text as a request (P3-03).
  *
  * <p>gemini-embedding-2 has no "task type" field. Instead the text itself starts with a prefix
  * that says whether it is a stored document or a search query; the prefixes below come from
@@ -49,7 +50,7 @@ final class GeminiEmbedder implements EmbeddingProvider {
     }
 
     private List<float[]> embedPrefixed(List<String> texts, Retrier patience) {
-        return texts.isEmpty() ? List.of() : patience.call(() -> callOnce(texts));
+        return texts.isEmpty() ? List.of() : patience.call(texts.size(), () -> callOnce(texts));
     }
 
     private List<float[]> callOnce(List<String> texts) {

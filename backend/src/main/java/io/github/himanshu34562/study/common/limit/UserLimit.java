@@ -19,7 +19,7 @@ public class UserLimit {
 
     /** Call before work that costs an AI call. Throws TooManyRequestsException (429). */
     public void check(UUID userId) {
-        Duration wait = buckets.take("user:" + userId, limit);
+        Duration wait = buckets.take("user:" + userId, limit, 1);
         if (wait.isPositive()) {
             throw new TooManyRequestsException(wait);
         }

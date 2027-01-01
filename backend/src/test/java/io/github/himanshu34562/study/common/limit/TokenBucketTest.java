@@ -36,21 +36,21 @@ class TokenBucketTest {
     void allowsABurstThenAsksToWaitThenRefills() throws Exception {
         RateLimit limit = new RateLimit(120, 3);  // one token per 500 ms
         for (int i = 0; i < 3; i++) {
-            assertThat(buckets.take(key, limit)).isZero();
+            assertThat(buckets.take(key, limit, 1)).isZero();
         }
 
-        Duration wait = buckets.take(key, limit);
+        Duration wait = buckets.take(key, limit, 1);
         assertThat(wait).isBetween(Duration.ofMillis(1), Duration.ofMillis(500));
-        assertThat(buckets.take(key + "other", limit)).isZero();
+        assertThat(buckets.take(key + "other", limit, 1)).isZero();
 
         Thread.sleep(wait.plusMillis(20));
-        assertThat(buckets.take(key, limit)).isZero();
+        assertThat(buckets.take(key, limit, 1)).isZero();
     }
 
     @Test
     void manyCallersAtOnceNeverGetMoreThanTheBurst() throws Exception {
         try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
-            Callable<Duration> take = () -> buckets.take(key, new RateLimit(1, 10));
+            Callable<Duration> take = () -> buckets.take(key, new RateLimit(1, 10), 1);
             List<Future<Duration>> results = threads.invokeAll(java.util.Collections.nCopies(50, take));
             int allowed = 0;
             for (Future<Duration> result : results) {
@@ -61,12 +61,22 @@ class TokenBucketTest {
     }
 
     @Test
+    void aBatchTakesSeveralTokensOrNone() {
+        RateLimit limit = new RateLimit(60, 20);  // one token per second
+        assertThat(buckets.take(key, limit, 15)).isZero();
+
+        assertThat(buckets.take(key, limit, 15)).isBetween(Duration.ofSeconds(9), Duration.ofSeconds(10));
+        assertThat(buckets.take(key, limit, 5)).isZero();  // the refused batch took nothing
+        assertThat(buckets.take(key + "big", limit, 500)).isZero();  // counted as a full bucket
+    }
+
+    @Test
     void withoutRedisNothingIsLimited() {
         LettuceConnectionFactory nowhere = new LettuceConnectionFactory(new RedisStandaloneConfiguration("localhost", 1));
         nowhere.afterPropertiesSet();
         nowhere.start();
         try {
-            assertThat(new TokenBucket(new StringRedisTemplate(nowhere)).take(key, new RateLimit(1, 1))).isZero();
+            assertThat(new TokenBucket(new StringRedisTemplate(nowhere)).take(key, new RateLimit(1, 1), 1)).isZero();
         } finally {
             nowhere.destroy();
         }

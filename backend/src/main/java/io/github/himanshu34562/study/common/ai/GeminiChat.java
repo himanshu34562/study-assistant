@@ -38,7 +38,7 @@ final class GeminiChat implements ChatProvider {
         // No temperature: current Gemini models ignore it.
         Request request = new Request(system.isEmpty() ? null : new Content(null, system), turns,
                 new Config(maxOutputTokens));
-        return retrier.call(() -> read(gemini.call(model, "generateContent", request, Response.class)));
+        return retrier.call(1, () -> read(gemini.call(model, "generateContent", request, Response.class)));
     }
 
     private ChatResult read(Response response) {

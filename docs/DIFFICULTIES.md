@@ -14,6 +14,16 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ## Phase 3: RAG chat + frontend start
 
+<a id="p3-03"></a>
+### P3-03: Our rate limit allowed twice as much as Google does
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** Our limiter let 10 embedding calls a minute through, each with up to 20 texts. AI Studio shows a limit of 100 requests per minute, 30K tokens per minute and 1,000 requests per day for the embedding model. No 429 happened, but the peak was already 84 of 100.
+- **Root cause:** We counted HTTP calls. Google counts every text in a batch as one request. Proof: AI Studio showed 343 requests used that day, and our runs had embedded exactly 343 texts.
+- **Fix:** The token bucket can take several tokens at once, and an embedding call takes one per text. Documents and questions together now stay at 100 a minute. The fix is in the commit that adds this entry.
+- **What I learned:** Batching saves round trips, not quota. A usage counter can answer what the documentation leaves out.
+- **How to avoid it:** Compare the provider's counter with our own count after the first real runs. 1,000 a day also means: one document of 500 chunks uses half a day's quota.
+- **Interview-story angle:** The docs didn't say how batches are counted, so I reconciled our own count with the provider's usage figure and corrected the limiter before it ever failed.
+
 <a id="p3-02"></a>
 ### P3-02: Correct yes/no answers came back without a source
 - **Phase / Date:** 3 / 2027-01-01

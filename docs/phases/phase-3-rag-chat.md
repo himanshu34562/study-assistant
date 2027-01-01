@@ -239,7 +239,8 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 ## 9. Known limitations (honest list)
 
 - **The evaluation is too easy** (section 7). No real class file has been used yet.
-- **The Gemini limits in `application.yml` are guesses.** Replace them with the numbers from AI Studio.
+- **1,000 embedded texts a day** is the free limit, and every chunk and every question counts as one. A
+  document of 500 chunks uses half of it. The limits of the two chat models are still guesses.
 - **The answer appears all at once.** Streaming it word by word is not built.
 - **A citation shows where a claim should come from, not that it is right.** Nothing checks that the
   passage supports the sentence. An answer without any source is possible and not marked.
@@ -254,6 +255,7 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 
 ### Difficulties
 
+- [P3-03](../DIFFICULTIES.md#p3-03): our rate limit allowed twice as much as Google does
 - [P3-02](../DIFFICULTIES.md#p3-02): correct yes/no answers came back without a source
 - [P3-01](../DIFFICULTIES.md#p3-01): a model in Google's list could not be used
 

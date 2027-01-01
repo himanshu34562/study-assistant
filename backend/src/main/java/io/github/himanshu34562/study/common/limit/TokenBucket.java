@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The token bucket: each key has a bucket that holds up to "burst" tokens and refills steadily.
- * A call takes one; an empty bucket means wait. In Redis, so that several copies of the app share
+ * A call takes one or more; too few left means wait. In Redis, so that several copies of the app share
  * one limit. The arithmetic runs inside Redis as a Lua script, because reading and writing in two
  * steps would let two callers take the same token.
  */
@@ -29,11 +29,11 @@ public class TokenBucket {
         this.redis = redis;
     }
 
-    /** Zero = go ahead (a token was taken); otherwise how long until there is one. */
-    public Duration take(String key, RateLimit limit) {
+    /** Zero = go ahead (the tokens were taken); otherwise how long until there are enough. */
+    public Duration take(String key, RateLimit limit, int tokens) {
         try {
             Long wait = redis.execute(TAKE, List.of("bucket:" + key),
-                    String.valueOf(limit.perMinute()), String.valueOf(limit.burst()));
+                    String.valueOf(limit.perMinute()), String.valueOf(limit.burst()), String.valueOf(tokens));
             return Duration.ofMillis(wait);
         } catch (DataAccessException e) {
             // Without Redis we don't limit: a missing helper must not stop the whole app, and

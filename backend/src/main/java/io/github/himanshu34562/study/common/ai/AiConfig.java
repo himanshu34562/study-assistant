@@ -17,9 +17,9 @@ class AiConfig {
             case FAKE -> new FakeEmbedder();
             case GEMINI -> new GeminiEmbedder(new GeminiClient(gemini, properties.timeout()), properties.model(),
                     new Retrier(properties.retry(), Thread::sleep,
-                            () -> buckets.take("gemini:documents", properties.limit())),
+                            requests -> buckets.take("gemini:documents", properties.limit(), requests)),
                     new Retrier(properties.queryRetry(), Thread::sleep,
-                            () -> buckets.take("gemini:queries", properties.queryLimit())));
+                            requests -> buckets.take("gemini:queries", properties.queryLimit(), requests)));
         };
     }
 
@@ -40,6 +40,6 @@ class AiConfig {
     private static GeminiChat geminiChat(GeminiClient client, String model, ChatProperties properties,
             TokenBucket buckets) {
         return new GeminiChat(client, model, properties.maxOutputTokens(), new Retrier(properties.retry(),
-                Thread::sleep, () -> buckets.take("gemini:" + model, properties.limit())));
+                Thread::sleep, requests -> buckets.take("gemini:" + model, properties.limit(), requests)));
     }
 }
