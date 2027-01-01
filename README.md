@@ -52,8 +52,8 @@ cd backend && mvn verify          # expect: Tests run: 179, Failures: 0 ... BUIL
 cp .env.example .env              # then set JWT_SECRET (openssl rand -base64 48) and GEMINI_API_KEY,
                                   # or both providers = fake to run without AI
 docker compose up -d --wait       # Postgres + pgvector on 127.0.0.1:5432
-cd backend && mvn -q -DskipTests package
-set -a; source ../.env; set +a
+cd backend && mvn -q -DskipTests package &&
+set -a && source ../.env && set +a &&
 java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar
 curl -i http://localhost:8080/health
 

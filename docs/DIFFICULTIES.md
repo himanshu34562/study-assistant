@@ -14,6 +14,16 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ## Phase 3: RAG chat + frontend start
 
+<a id="p3-05"></a>
+### P3-05: The new web page ran against the old backend
+- **Phase / Date:** 3 / 2027-01-01
+- **Problem:** After the Phase 3 merge, the app started normally but was still Phase 2. The log said `Successfully validated 4 migrations` and `Schema "public" is up to date`, although Phase 3 has 6. Upload worked; that version has no chat endpoint.
+- **Root cause:** The jar was from 13:32, before Phase 3. The build step that day did not replace it; why is not recorded (its output was lost), and the same build worked minutes later. The run command made it worse: it used `;` and separate lines, so Java started even without a successful build.
+- **Fix:** Rebuilt the jar and checked that V5, V6 and the chat classes are in it. The documented command now joins every step with `&&`, in the commit that adds this entry.
+- **What I learned:** In a shell, `;` and a new line continue after a failure, `&&` stops. An old jar gives no error, it just lacks the new features.
+- **How to avoid it:** Look at the migration count in the startup log. Possible later: show the commit in `/health`.
+- **Interview-story angle:** I spotted a stale deployment from one log line, the number of migrations.
+
 <a id="p3-04"></a>
 ### P3-04: Diagrams and formulas in real slides are not read properly (happened, was R04)
 - **Phase / Date:** 3 / 2027-01-01

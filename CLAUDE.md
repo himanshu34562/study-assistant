@@ -194,9 +194,9 @@ merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
 
 Pushed Jan 1, 2027; the first CI run passed on `f4d1cc8`.
 
-**Phase 3 done** and merged into `main` (Jan 1, 2027; merge commit `c5c2c23`), approved by the person, **not pushed
-yet** (the person pushes). 179 backend + 4 frontend tests green at `b307bbe`. Full walkthrough:
-`docs/phases/phase-3-rag-chat.md`; decisions D23-D31; difficulties P3-01 to P3-04.
+**Phase 3 done** and merged into `main` (Jan 1, 2027; merge commit `c5c2c23`), approved and pushed by the
+person; CI passed on `bd828ae`. 179 backend + 4 frontend tests green at `b307bbe`. Full walkthrough:
+`docs/phases/phase-3-rag-chat.md`; decisions D23-D31; difficulties P3-01 to P3-05.
 - `POST /chat`, `GET /conversations[/{id}]`, `GET /search`. `ChatService`: user limit, answer cache (first
   questions), 6 passages, `RagPrompt`, model, citations checked, stored. Raise `RagPrompt.VERSION` with the prompt.
 - Chat models: `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` (the person's choice; **may be shut
@@ -208,7 +208,7 @@ yet** (the person pushes). 179 backend + 4 frontend tests green at `b307bbe`. Fu
 - Frontend: Vite + React in `frontend/`, dev server proxies `/api` to 8080 (`BACKEND_URL` overrides).
 - Evaluation: `scripts/eval/run.py`. Real lecture (34 questions): hit@1 29, hit@3 34, pictures not
   read. The PDF stays out of git. Always name the sample size.
-- `redis` is in compose.yaml; the person still has to start it (`docker compose up -d --wait`) and run the app.
+- `redis` runs in Compose. The person still has to start the Phase 3 jar (their first try ran the old one, P3-05).
 
 Next: Phase 4 (agent tools).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
@@ -219,6 +219,7 @@ Claude updates this section and docs/GLOSSARY.md at the end of each piece (the p
 - Check tools: `java -version`, `mvn -v`, `docker compose version`
 - Start local services (repo root): `docker compose up -d --wait`; status: `docker compose ps`;
   stop: `docker compose down` (never `down -v` unless you mean to delete the database volume)
-- Run the app (needs `JWT_SECRET` and `GEMINI_API_KEY` from `.env`): `cd backend && set -a; source ../.env; set +a &&
+- Run the app (needs `JWT_SECRET` and `GEMINI_API_KEY` from `.env`): `cd backend && mvn -q -DskipTests package &&
+  set -a && source ../.env && set +a &&
   java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`;
   check: `curl -i http://localhost:8080/health`

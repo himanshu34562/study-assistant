@@ -452,7 +452,7 @@ One class: `mvn verify -Dtest=DocumentsIntegrationTest -Dsurefire.failIfNoSpecif
 ### Run the real app (your infra steps, not yet done for Phase 1's later pieces)
 1. `cp .env.example .env`, then put `JWT_SECRET=$(openssl rand -base64 48)` output in it.
 2. `docker compose up -d --wait` (repo root), expected `Container ... Healthy`.
-3. `cd backend && mvn -q -DskipTests package && set -a; source ../.env; set +a && java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`.
+3. `cd backend && mvn -q -DskipTests package && set -a && source ../.env && set +a && java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar`.
    The log shows `Migrating schema "public" to version "2 - create documents"` the first time.
 4. Smoke test:
 ```bash

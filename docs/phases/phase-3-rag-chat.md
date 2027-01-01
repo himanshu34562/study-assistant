@@ -235,8 +235,8 @@ Under `services:`, next to `postgres:` (same indentation):
 ```bash
 cd ~/final_projects/study-assistant
 docker compose up -d --wait                  # postgres and redis: Healthy
-cd backend && mvn -q -DskipTests package
-set -a; source ../.env; set +a
+cd backend && mvn -q -DskipTests package &&
+set -a && source ../.env && set +a &&
 java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar     # applies V5 and V6 the first time
 ```
 Second terminal:
@@ -279,6 +279,7 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 
 ### Difficulties
 
+- [P3-05](../DIFFICULTIES.md#p3-05): the new web page ran against the old backend
 - [P3-04](../DIFFICULTIES.md#p3-04): diagrams and formulas in real slides are not read properly
 - [P3-03](../DIFFICULTIES.md#p3-03): our rate limit allowed twice as much as Google does
 - [P3-02](../DIFFICULTIES.md#p3-02): correct yes/no answers came back without a source

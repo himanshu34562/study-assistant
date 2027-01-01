@@ -262,8 +262,8 @@ If VS Code is open and you see "Unresolved compilation problem", read
 3. **Database:** `docker compose up -d --wait`. Expected: `Healthy`.
 4. **Build and start:**
    ```bash
-   cd backend && mvn -q -DskipTests package
-   set -a; source ../.env; set +a
+   cd backend && mvn -q -DskipTests package &&
+   set -a && source ../.env && set +a &&
    java -Xmx256m -jar target/study-backend-0.1.0-SNAPSHOT.jar
    ```
    The first start applies V2, V3 and V4. The log ends with `Started StudyApplication`.
