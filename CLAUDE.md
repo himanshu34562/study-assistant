@@ -153,7 +153,9 @@ in `docs/DECISIONS.md`; README.md created.
   `documents` uses only Spring's `Jwt` (no auth classes). `ModularityTest` enforces it (checked to
   fail without the named interface). `DocumentUploaded` event has no listener yet (Phase 2).
 - Test catches: `jwt.getIssuer()` fails for a non-URL issuer (use `getClaimAsString("iss")`);
-  `MultipartBodyBuilder` needs reactive-streams (use `LinkedMultiValueMap` + `HttpEntity`).
+  `UploadLimitOverHttpTest` uses a raw socket: with the JDK HttpClient it was flaky, because
+  Tomcat closes after a 413 and the client drops the response on "Broken pipe"
+  (`swallowAbortedUploads` made it worse; the server is fine).
 - CI: `.github/workflows/ci.yml` (checkout@v7, setup-java@v6 temurin 21 + maven cache,
   `mvn -B verify`, upload-artifact@v7 on failure). Has never run: needs a push (ask first).
 - Infra still to do by the person (guide, don't do): create `.env` with `JWT_SECRET`, start

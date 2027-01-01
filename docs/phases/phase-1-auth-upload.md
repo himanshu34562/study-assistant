@@ -330,7 +330,7 @@ Paths are under `backend/src/main/java/io/github/himanshu34562/study/` unless sh
 | `AuthFlowIntegrationTest` (8) | full context, MockMvc, real DB | signup -> login -> /me; case; same 401 for both causes; garbage / foreign-secret / expired tokens get `invalid_token`; deleted user 404 |
 | `DocumentTypeTest` (6), `LocalDiskStorageTest` (4, `@TempDir`), `DocumentServiceTest` (4) | unit | detection rules; hash and size; atomic commit; traversal guard; filename cleanup |
 | `DocumentsIntegrationTest` (10) | full context, MockMvc `.multipart()`, `@RecordApplicationEvents` | 202 + row + file + event; type from bytes; 415 leaves no temp file; 400; 413; 401; others' docs 404 and unlisted; paging cursor; limit bounds |
-| `UploadLimitOverHttpTest` (1) | `RANDOM_PORT`, real Tomcat, `RestClient` | 25 MB + 1 byte answers 413 problem+json, not a reset connection |
+| `UploadLimitOverHttpTest` (1) | `RANDOM_PORT`, real Tomcat, raw `java.net.Socket` | 25 MB + 1 byte answers 413 problem+json (see the limitation on early closes below) |
 
 All Spring-context tests share **one** Postgres container: same configuration, so Spring's
 test context cache reuses the context, and the container with it.
@@ -401,7 +401,8 @@ test context cache reuses the context, and the container with it.
   events were published during a test.
 - `MockMvcTester.post().multipart().file(...)`: fake multipart requests without a server.
 - `@SpringBootTest(webEnvironment = RANDOM_PORT)`: starts a real Tomcat. Needed once, to check
-  Tomcat's own size limit.
+  Tomcat's own size limit. The request is written by hand on a `java.net.Socket`: see section 9
+  for why an HTTP client library made the test flaky.
 - `Mockito.spy(realObject)`: a real object whose calls are recorded, so the test can check
   "`matches` was called" while BCrypt still really runs.
 - Spring Modulith `ApplicationModules.of(StudyApplication.class).verify()`:
@@ -491,6 +492,14 @@ Runs on GitHub after a push. It has not run yet, because nothing from this phase
   message. That's a risk only if the logs are shared.
 - **Last page quirk:** when the final page is exactly full, `nextBefore` is set and the next
   request returns an empty page. This is normal for keyset paging without a count.
+- **413 then close: some clients report a reset, not the 413.** Tomcat closes the connection
+  after a 413. If the client is still sending (a file far over 25 MB, or a request whose declared
+  `Content-Length` is over 26 MB, which Tomcat refuses after about 8 ms without reading it), the
+  client's next write fails with "Broken pipe". The JDK `HttpClient` then throws the 413 away:
+  the first version of `UploadLimitOverHttpTest` used it and failed in about 1 run in 3. A raw
+  socket showed that Tomcat always sends the 413. Enabling Tomcat's `swallowAbortedUploads` made
+  things worse, so it was reverted. The proper fix lives in the client: check the file size in
+  the browser before uploading (Phase 3 frontend).
 - **BCrypt timing numbers** (about 120 ms at strength 10) are single readings on this laptop, not
   benchmarks.
 
