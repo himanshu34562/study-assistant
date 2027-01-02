@@ -224,18 +224,18 @@ decisions D34-D40; difficulties P4-01 to P4-04.
   tool never called in 26 attempts, text influenced in 1 of the last 12. Repeat those cases after any prompt or model change.
 - Raise `Summarizer.VERSION` with its prompt. Never run `find /` in WSL (P4-04).
 
-**Phase 5 built**, on `phase-5-queue` (Jan 2, 2027), **not merged, waiting for the person's OK**. 222 backend tests green.
+**Phase 5 done** and merged into `main` (Jan 2, 2027; merge commit `cdea6fe`), approved by the person, **not pushed yet**. 222 backend tests green.
 Full walkthrough: `docs/phases/phase-5-queue.md`; decisions D41-D47; difficulties P5-01 to P5-05.
-- `rabbitmq` is in `compose.yaml` (added by Claude, the person asked). **Waiting for the person:** start it and try the app.
+- `rabbitmq` is in `compose.yaml` (added by Claude, the person asked). The person tried it: an upload was READY at the first try.
 - `IngestionRelay` (outbox: `documents.queued_at`) -> queue `documents.ingest` -> `IngestionListener` -> `Ingestor`;
   hopeless messages -> `documents.ingest.dead` -> FAILED. `IngestionQueue` is gone. Needs RabbitMQ 4.3+.
 - Measured: no gain from a second process, so **not split by default** (`INGESTION_CONSUME=false` switches the worker
   off). Bottleneck: HNSW index updates in Postgres. Don't claim a speed-up.
-- Migration V10 is not applied to the Compose DB yet; frozen as soon as it is.
+- Migration V10 is applied to the Compose DB, so **V1-V10 are frozen**.
 - Load test: `scripts/load/run.py` (commit first, variants take turns), `scripts/load/failures.py`. Keep the laptop quiet.
 - Maven 3.10 sets `project.build.outputTimestamp` to 1980 (P5-05).
 
-Next: the person's try-out and the merge, then Phase 6.
+Next: Phase 6 (split auth/chat/notification + gateway). Phase 5 measured no gain from a split: ask the person first.
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
