@@ -1,5 +1,5 @@
 import { type ChangeEvent, useCallback, useEffect, useState } from 'react'
-import { ApiError, type Doc, listDocuments, retryDocument, uploadDocument } from './api'
+import { ApiError, deleteDocument, type Doc, listDocuments, retryDocument, uploadDocument } from './api'
 import { listen } from './sse'
 
 const MAX_BYTES = 25 * 1024 * 1024  // the server's limit
@@ -47,6 +47,10 @@ export function Documents({ onLoggedOut }: { onLoggedOut: () => void }) {
     input.value = ''  // so the same file can be chosen again
   }
 
+  function remove(doc: Doc) {
+    if (confirm(`Delete ${doc.filename}? This cannot be undone.`)) run(() => deleteDocument(doc.id))
+  }
+
   return (
     <section className="documents">
       <h2>Documents</h2>
@@ -61,6 +65,8 @@ export function Documents({ onLoggedOut }: { onLoggedOut: () => void }) {
           <li key={doc.id}>
             <span className="name" title={doc.filename}>{doc.filename}</span>
             <span className={`status ${doc.status}`}>{STATUS[doc.status]}</span>
+            <button className="link" aria-label={`Delete ${doc.filename}`} disabled={doc.status === 'PROCESSING'}
+              onClick={() => remove(doc)}>Delete</button>
             {doc.status === 'FAILED' && (
               <p>{doc.failureReason} <button className="link" onClick={() => run(() => retryDocument(doc.id))}>Try again</button></p>
             )}

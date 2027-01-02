@@ -44,7 +44,7 @@ class ChatServiceTest {
     private final ConversationRepository conversations = mock(ConversationRepository.class);
     private final AnswerCache cache = mock(AnswerCache.class);
     private final UserLimit limit = mock(UserLimit.class);
-    private final ChatService service = new ChatService(search, model, conversations, cache, limit);
+    private final ChatService service = new ChatService(search, model, new Conversations(conversations), cache, limit);
 
     @BeforeEach
     void setUp() {

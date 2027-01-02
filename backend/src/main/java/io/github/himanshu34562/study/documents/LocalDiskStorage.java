@@ -82,6 +82,15 @@ class LocalDiskStorage implements DocumentStorage {
         }
     }
 
+    @Override
+    public void delete(String storageKey) {
+        try {
+            Files.deleteIfExists(resolve(storageKey));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not delete a stored file", e);
+        }
+    }
+
     /** Absolute path for a key, refusing anything that would escape root (e.g. "../../etc"). */
     Path resolve(String storageKey) {
         Path path = root.resolve(storageKey).normalize();

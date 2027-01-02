@@ -27,7 +27,15 @@ public class ChunkSearch {
     }
 
     public List<Passage> search(UUID ownerId, String question, int k) {
+        return search(ownerId, question, k, null);
+    }
+
+    /** documentId limits the search to one document; null = all of them. */
+    public List<Passage> search(UUID ownerId, String question, int k, UUID documentId) {
         Map<UUID, String> ready = documents.readyDocuments(ownerId);
+        if (documentId != null) {
+            ready.keySet().retainAll(List.of(documentId));
+        }
         if (ready.isEmpty()) {
             return List.of();  // and no AI call
         }

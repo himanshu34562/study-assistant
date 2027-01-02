@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -48,6 +49,9 @@ class DocumentsIntegrationTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Autowired
     private StorageProperties storageProperties;
@@ -198,5 +202,32 @@ class DocumentsIntegrationTest {
     void limitOutsideOneToHundredIs400() {
         assertThat(get("/documents?limit=0", token)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/documents?limit=101", token)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private MvcTestResult delete(String id, String asToken) {
+        return mvc.delete().uri("/documents/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + asToken).exchange();
+    }
+
+    @Test
+    void deletingRemovesTheRowAndTheFile() throws Exception {
+        String id = body(upload(token, pdf("old.pdf"))).get("id").asString();
+
+        assertThat(delete(id, newUserToken())).hasStatus(HttpStatus.NOT_FOUND);  // not yours
+        assertThat(delete(id, token)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(get("/documents/" + id, token)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(id, token)).hasStatus(HttpStatus.NOT_FOUND);
+        try (Stream<Path> files = Files.walk(storageProperties.dir())) {
+            assertThat(files.map(p -> p.getFileName().toString())).doesNotContain(id);
+        }
+    }
+
+    @Test
+    void aDocumentBeingProcessedCannotBeDeleted() throws Exception {
+        String id = body(upload(token, pdf("busy.pdf"))).get("id").asString();
+        jdbc.update("UPDATE documents SET status = 'PROCESSING' WHERE id = ?", UUID.fromString(id));
+
+        assertThat(delete(id, token)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(get("/documents/" + id, token)).hasStatusOk();
     }
 }

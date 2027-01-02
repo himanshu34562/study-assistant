@@ -21,3 +21,4 @@ frontend/dist/
 
 # Evaluation answers that quote someone's class notes
 results/private/
+__pycache__/

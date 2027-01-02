@@ -76,6 +76,16 @@ class DocumentRepository {
                 DOCUMENT_ROW, ownerId, before, limit);
     }
 
+    /**
+     * Deletes the row (chunks and notifications go with it: ON DELETE CASCADE) and returns where its
+     * file is. Empty if it is PROCESSING: the worker is still reading the file and adding chunks.
+     */
+    Optional<String> deleteUnlessProcessing(UUID id, UUID ownerId) {
+        return jdbc.queryForList("""
+                DELETE FROM documents WHERE id = ? AND owner_id = ? AND status <> 'PROCESSING'
+                RETURNING storage_key""", String.class, id, ownerId).stream().findFirst();
+    }
+
     // --- processing: no owner here, the ingestion worker acts for the system, not for a user ---
 
     /**

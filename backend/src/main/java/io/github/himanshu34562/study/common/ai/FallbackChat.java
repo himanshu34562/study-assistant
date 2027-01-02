@@ -19,15 +19,15 @@ final class FallbackChat implements ChatProvider {
     }
 
     @Override
-    public ChatResult chat(List<Message> messages) {
+    public ChatResult chat(List<Message> messages, List<ToolSpec> tools, ToolUse use) {
         try {
-            return first.chat(messages);
+            return first.chat(messages, tools, use);
         } catch (AiException e) {
             if (Thread.currentThread().isInterrupted()) {
                 throw e;  // shutting down, not a model problem
             }
             log.warn("Using the fallback chat model: {}", e.getMessage());
-            return second.chat(messages);
+            return second.chat(messages, tools, use);
         }
     }
 }

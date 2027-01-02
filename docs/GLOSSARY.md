@@ -150,6 +150,10 @@ end of each piece. "First seen" names the file where we met it.
 | `useState`, `useEffect`, `useRef`, `useCallback`, `createRoot`, `StrictMode` | React | a value the page depends on; code when a component appears; a box that survives renders; the same function between renders | frontend (3f) |
 | `fetch`, `AbortController`, `ReadableStream`, `TextDecoder`, `sessionStorage`, `FormData` | browser | HTTP; cancel; data as it arrives; bytes to text; storage for one tab; form with a file | api.ts, sse.ts (3f) |
 | `describe`, `it`, `expect` | Vitest | group, name and check frontend tests | sse.test.ts (3f) |
+| `Validator`, `ConstraintViolation` | Jakarta Validation (jakarta.validation) | run the checks of a record by hand, outside a controller | ToolBox (4) |
+| `JsonMapper.convertValue` | Jackson (tools.jackson) | a Map into a record | ToolBox, QuizMaker (4) |
+| `NestedExceptionUtils` | Spring (org.springframework.core) | finds the innermost cause of an exception | GeminiClient (4) |
+| `functionDeclarations`, `functionCall`, `functionResponse`, `thoughtSignature`, `toolConfig` | Gemini API | JSON fields of tool calling; the signature must go back unchanged | GeminiChat (4) |
 
 ## 4. Ours (names we chose; renameable unless noted)
 | Kind | Names | Catch |
@@ -168,6 +172,8 @@ end of each piece. "First seen" names the file where we met it.
 | API and config (Phase 2) | paths /documents/{id}/retry, /notifications, /notifications/stream; JSON failureReason, type, documentId, message; app.ingestion.*, app.embedding.*, app.notification.heartbeat; env GEMINI_API_KEY, EMBEDDING_PROVIDER | `Last-Event-ID`, `id:`, `event:`, `data:` come from the SSE standard |
 | types (Phase 3) | ChatProvider (Role, Message, ChatResult), GeminiChat, FallbackChat, FakeChat, GeminiClient, AiException (was EmbeddingException); RateLimit, TokenBucket, UserLimit; Passage, SearchController, Sha256; ChatService, RagPrompt, Answer, Citation, AnswerCache, ConversationRepository, ChatController | `RagPrompt.VERSION` must go up when the prompt changes |
 | API and config (Phase 3) | /chat, /conversations, /search; question, answer, citations, number, page, snippet; app.chat.*, app.gemini.*, app.limits.*; env CHAT_PROVIDER, REDIS_HOST | `Retry-After` is a standard HTTP header |
+| types (Phase 4) | ToolSpec, ToolCall, ToolResult, ToolUse; AgentTool, AgentRun, ToolBox, AgentService, AgentPrompt, QuizMaker, Summarizer, DocumentTools, RevisionTools, Schema; Conversations, Citations; DocumentText | tool names and descriptions are prompt text: changing them changes behaviour |
+| API and config (Phase 4) | /agent, /quizzes, /revision-items; request, steps, quizId, answers, right, correct, done; app.agent.max-steps, max-tool-calls, max-time | |
 
 ## 5. Non-Java files
 | File | From the format | From the tool that reads it | Ours |

@@ -24,10 +24,12 @@ class ChatController {
     private static final int MESSAGE_LIMIT = 200;
 
     private final ChatService service;
+    private final Conversations access;
     private final ConversationRepository conversations;
 
-    ChatController(ChatService service, ConversationRepository conversations) {
+    ChatController(ChatService service, Conversations access, ConversationRepository conversations) {
         this.service = service;
+        this.access = access;
         this.conversations = conversations;
     }
 
@@ -50,7 +52,7 @@ class ChatController {
     /** The newest 200 messages, oldest first. */
     @GetMapping("/conversations/{id}")
     List<ChatMessage> messages(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        service.requireOwn(userId(jwt), id);
+        access.requireOwn(userId(jwt), id);
         return conversations.findMessages(id, MESSAGE_LIMIT);
     }
 

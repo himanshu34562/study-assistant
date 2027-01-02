@@ -23,6 +23,41 @@ export interface ChatReply {
   citations: Citation[]
 }
 
+/** Something the agent did. quizId: it made this quiz. */
+export interface Step {
+  text: string
+  quizId: string | null
+}
+
+export interface AgentReply extends ChatReply {
+  steps: Step[]
+}
+
+export interface QuizEntry {
+  id: string
+  title: string
+  questions: number
+}
+
+export interface Quiz {
+  id: string
+  title: string
+  questions: { number: number; question: string; options: string[] }[]
+}
+
+export interface QuizResult {
+  right: number
+  total: number
+  questions: { number: number; right: boolean; correct: number; explanation: string; filename: string; page: number; snippet: string }[]
+}
+
+export interface RevisionItem {
+  id: string
+  topic: string
+  note: string
+  done: boolean
+}
+
 export interface Conversation {
   id: string
   title: string
@@ -73,9 +108,9 @@ async function errorMessage(response: Response): Promise<string> {
   }
 }
 
-async function json<T>(path: string, body?: unknown): Promise<T> {
+async function json<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
   const response = await request(path, body === undefined ? {} : {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
@@ -87,6 +122,7 @@ export const logIn = (email: string, password: string) =>
   json<{ accessToken: string }>('/auth/login', { email, password })
 
 export const listDocuments = () => json<{ items: Doc[] }>('/documents?limit=100').then(page => page.items)
+export const deleteDocument = (id: string) => request(`/documents/${id}`, { method: 'DELETE' })
 export const retryDocument = (id: string) => json<Doc>(`/documents/${id}/retry`, {})
 
 export function uploadDocument(file: File): Promise<Response> {
@@ -99,3 +135,16 @@ export const ask = (question: string, conversationId: string | null) =>
   json<ChatReply>('/chat', { question, conversationId })
 export const listConversations = () => json<Conversation[]>('/conversations')
 export const loadConversation = (id: string) => json<StoredMessage[]>(`/conversations/${id}`)
+
+export const askAgent = (text: string, conversationId: string | null) =>
+  json<AgentReply>('/agent', { request: text, conversationId })
+
+export const listQuizzes = () => json<QuizEntry[]>('/quizzes')
+export const loadQuiz = (id: string) => json<Quiz>(`/quizzes/${id}`)
+export const checkQuiz = (id: string, answers: (number | null)[]) => json<QuizResult>(`/quizzes/${id}/check`, { answers })
+export const deleteQuiz = (id: string) => request(`/quizzes/${id}`, { method: 'DELETE' })
+
+export const listRevisionItems = () => json<RevisionItem[]>('/revision-items')
+export const addRevisionItem = (topic: string, note: string) => json<RevisionItem>('/revision-items', { topic, note })
+export const setRevisionItemDone = (id: string, done: boolean) => json<RevisionItem>(`/revision-items/${id}`, { done }, 'PATCH')
+export const deleteRevisionItem = (id: string) => request(`/revision-items/${id}`, { method: 'DELETE' })

@@ -1,11 +1,13 @@
 package io.github.himanshu34562.study.common.ai;
 
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.ResourceAccessException;
@@ -50,7 +52,10 @@ final class GeminiClient {
             throw translate(e);
         } catch (ResourceAccessException e) {      // no answer: refused, reset or timed out
             throw new AiException("Gemini could not be reached", true, null, e);
-        } catch (RestClientException e) {          // 200, but not the JSON we expect
+        } catch (RestClientException e) {          // 200, but the body broke off or isn't the JSON we expect
+            if (NestedExceptionUtils.getMostSpecificCause(e) instanceof IOException) {
+                throw new AiException("Gemini's answer broke off", true, null, e);
+            }
             throw new AiException("Gemini sent an unreadable answer", false, null, e);
         }
     }

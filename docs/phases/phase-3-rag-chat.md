@@ -275,7 +275,7 @@ Single reading, not a benchmark: 334 MB memory (RSS) after the runs.
 - **Worst case waiting time** is long: each model gets two tries of up to 20 s.
 - **The search uses every READY document.** You can't limit a question to one file.
 - **The frontend has no production hosting yet**: it runs with Vite's dev server.
-- **No delete** for documents or conversations.
+- **No delete** for conversations. (Documents can be deleted since Phase 4.)
 
 ### Difficulties
 

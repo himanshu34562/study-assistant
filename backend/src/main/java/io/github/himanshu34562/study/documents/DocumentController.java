@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -70,6 +71,14 @@ class DocumentController {
     @PostMapping("/{id}/retry")
     ResponseEntity<DocumentResponse> retry(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return ResponseEntity.accepted().body(DocumentResponse.of(service.retry(ownerId(jwt), id)));
+    }
+
+    // DELETE /documents/{id} -> 204; 409 while it is being processed. Old answers keep the quotes
+    // they cite (citations copy the text).
+    @DeleteMapping("/{id}")
+    ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        service.delete(ownerId(jwt), id);
+        return ResponseEntity.noContent().build();
     }
 
     private static UUID ownerId(Jwt jwt) {

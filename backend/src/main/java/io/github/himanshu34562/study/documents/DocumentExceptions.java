@@ -33,6 +33,13 @@ final class DocumentExceptions {
         }
     }
 
+    /** 409: the worker is reading it right now. */
+    static class DocumentInUseException extends RuntimeException {
+        DocumentInUseException() {
+            super("This document is being processed. Try again when it is done.");
+        }
+    }
+
     /** 404: no such document, or it belongs to someone else (deliberately the same answer). */
     static class DocumentNotFoundException extends RuntimeException {
         DocumentNotFoundException() {

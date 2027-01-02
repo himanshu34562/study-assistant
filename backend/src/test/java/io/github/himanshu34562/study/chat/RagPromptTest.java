@@ -30,7 +30,7 @@ class RagPromptTest {
 
     @Test
     void onlyUsedAndRealSourcesBecomeCitations() {
-        Answer answer = RagPrompt.read("TCP connects [3, 1]. UDP doesn't [7]. Done [1].", PASSAGES, "m");
+        Answer answer = Citations.read("TCP connects [3, 1]. UDP doesn't [7]. Done [1].", PASSAGES, "m");
 
         assertThat(answer.text()).isEqualTo("TCP connects [3][1]. UDP doesn't. Done [1].");
         assertThat(answer.citations()).extracting(Citation::number).containsExactly(1, 3);
@@ -40,7 +40,7 @@ class RagPromptTest {
 
     @Test
     void textWithoutMarkersStaysAsItIs() {
-        Answer answer = RagPrompt.read(RagPrompt.NOT_FOUND + " Cost: $5 \\ a[i] [note]", PASSAGES, "m");
+        Answer answer = Citations.read(RagPrompt.NOT_FOUND + " Cost: $5 \\ a[i] [note]", PASSAGES, "m");
 
         assertThat(answer.text()).isEqualTo(RagPrompt.NOT_FOUND + " Cost: $5 \\ a[i] [note]");
         assertThat(answer.citations()).isEmpty();
