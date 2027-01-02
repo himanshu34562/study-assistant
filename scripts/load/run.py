@@ -17,6 +17,7 @@ import re
 import statistics
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.request
 
@@ -106,11 +107,29 @@ def wait_until_processed(limit=300):
     print("WARNING: documents are still waiting after", limit, "s")
 
 
-def process_numbers(pid):
-    status = pathlib.Path(f"/proc/{pid}/status").read_text()
-    ticks = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
-    return {"peak_rss_mb": int(re.search(r"VmHWM:\s+(\d+)", status)[1]) // 1024,
-            "cpu_seconds": round((int(ticks[11]) + int(ticks[12])) / os.sysconf("SC_CLK_TCK"), 1)}
+class CpuMeter(threading.Thread):
+    """Reads a process's CPU time twice a second, to say how many CPUs it kept busy in a time window."""
+
+    def __init__(self, pid):
+        super().__init__(daemon=True)
+        self.pid, self.samples, self.running = pid, [], True
+
+    def run(self):
+        while self.running:
+            try:
+                fields = pathlib.Path(f"/proc/{self.pid}/stat").read_text().rsplit(")", 1)[1].split()
+            except OSError:
+                return
+            self.samples.append((time.time(), (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")))
+            time.sleep(0.5)
+
+    def cpus_used(self, start, end):
+        window = [s for s in self.samples if start <= s[0] <= end]
+        return round((window[-1][1] - window[0][1]) / (window[-1][0] - window[0][0]), 2)
+
+
+def peak_rss_mb(pid):
+    return int(re.search(r"VmHWM:\s+(\d+)", pathlib.Path(f"/proc/{pid}/status").read_text())[1]) // 1024
 
 
 def scenario(metrics, name):
@@ -123,16 +142,16 @@ def scenario(metrics, name):
                {"median": "med", "p95": "p(95)", "p99": "p(99)", "max": "max"}.items() if v in times}}
 
 
-def ingestion(log_text):
-    statuses = dict(line.split(",") for line in sql("SELECT status, count(*) FROM documents GROUP BY 1").splitlines())
+def ingestion(log_text, warm_uploads):
+    statuses = dict(line.split(",") for line in sql("SELECT status, count(*) FROM documents WHERE filename LIKE 'doc-%' GROUP BY 1").splitlines())
     seconds, median, worst = sql("""
         SELECT extract(epoch FROM max(n.created_at) - min(d.created_at)),
                percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM n.created_at - d.created_at)),
                max(extract(epoch FROM n.created_at - d.created_at))
-        FROM documents d JOIN notifications n ON n.document_id = d.id""").split(",")
-    stages = re.findall(r"chunks in (\d+) ms \(text (\d+), vectors (\d+), saving (\d+)\)", log_text)
+        FROM documents d JOIN notifications n ON n.document_id = d.id WHERE d.filename LIKE 'doc-%'""").split(",")
+    stages = re.findall(r"chunks in (\d+) ms \(text (\d+), vectors (\d+), saving (\d+)\)", log_text)[warm_uploads:]
     done = int(statuses.get("READY", 0))
-    return {"documents": statuses, "chunks": int(sql("SELECT count(*) FROM chunks")),
+    return {"documents": statuses, "chunks_in_table": int(sql("SELECT count(*) FROM chunks")),
             "seconds_first_upload_to_last_ready": round(float(seconds), 1),
             "documents_per_minute": round(60 * done / float(seconds), 1),
             "upload_to_ready_s": {"median": round(float(median), 1), "max": round(float(worst), 1)},
@@ -148,16 +167,26 @@ def one_run(jar, work, args, number):
         with open(log_path, "w") as log:
             app = start_app(jar, work, args, log)
             health = wait_for_health(app)
+            meter = CpuMeter(app.pid)
+            meter.start()
+            tokens = json.dumps(users())
+            k6_start = time.time()
             k6 = sh("docker", "run", "--rm", "--name", K6, "--network", "host", "--cpuset-cpus", K6_CPUS,
                     "-v", f"{HERE}:/scripts:ro", "-v", f"{work / 'pdfs'}:/pdfs:ro",
-                    "-e", f"BASE={BASE}", "-e", f"TOKENS={json.dumps(users())}", "-e", f"READ_RATE={args.read_rate}",
+                    "-e", f"BASE={BASE}", "-e", f"TOKENS={tokens}", "-e", f"READ_RATE={args.read_rate}",
                     "-e", f"SECONDS={args.seconds}", "-e", f"UPLOADS={args.uploads}",
+                    "-e", f"WARMUP={args.warmup}", "-e", f"WARM_UPLOADS={args.warm_uploads}",
                     "grafana/k6:latest", "run", "--quiet", "--no-color", "/scripts/load.js")
             metrics = json.loads(k6[k6.index("{"):])["metrics"]
             wait_until_processed()
-            return {"commit": health["commit"], "ingestion": ingestion(log_path.read_text()),
+            meter.running = False
+            quiet, busy = k6_start + args.warmup, k6_start + args.warmup + args.seconds
+            return {"commit": health["commit"], "ingestion": ingestion(log_path.read_text(), args.warm_uploads),
                     "reads_quiet": scenario(metrics, "quiet"), "reads_busy": scenario(metrics, "busy"),
-                    "uploads": scenario(metrics, "upload"), "app_process": process_numbers(app.pid)}
+                    "uploads": scenario(metrics, "upload"), 
+                    "app_process": {"peak_rss_mb": peak_rss_mb(app.pid),
+                                    "cpus_used_quiet": meter.cpus_used(quiet + 2, busy),
+                                    "cpus_used_busy": meter.cpus_used(busy + 2, busy + args.seconds)}}
     finally:
         if app:
             app.terminate()
@@ -176,13 +205,15 @@ def main():
     parser.add_argument("--uploads", type=int, default=60)
     parser.add_argument("--pages", type=int, default=20)
     parser.add_argument("--seconds", type=int, default=20, help="length of the quiet and of the busy part")
+    parser.add_argument("--warmup", type=int, default=45, help="seconds")
+    parser.add_argument("--warm-uploads", type=int, default=20)
     args = parser.parse_args()
     cpu = re.search(r"model name\s*: (.*)", pathlib.Path("/proc/cpuinfo").read_text())[1]
     with tempfile.TemporaryDirectory(prefix="sa-load-", ignore_cleanup_errors=True) as folder:
         work = pathlib.Path(folder)
         jar = build(work)
         sh("python3", str(HERE / "make_pdfs.py"), str(work / "pdfs"),
-           "--count", str(args.uploads), "--pages", str(args.pages))
+           "--count", str(args.uploads + args.warm_uploads), "--pages", str(args.pages))
         runs = []
         for number in range(args.repeat):
             runs.append(one_run(jar, work, args, number))

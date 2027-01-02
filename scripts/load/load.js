@@ -13,10 +13,13 @@ const TOKENS = JSON.parse(__ENV.TOKENS);
 const RATE = Number(__ENV.READ_RATE);
 const SECONDS = Number(__ENV.SECONDS);
 const UPLOADS = Number(__ENV.UPLOADS);
-const WARMUP = 10;
+// Java compiles hot code to machine code while it runs, which takes most of the CPU at first (seen
+// with top: 35 of 89 CPU seconds). So the warm-up is long and does everything the test does.
+const WARMUP = Number(__ENV.WARMUP);
+const WARM_UPLOADS = Number(__ENV.WARM_UPLOADS);
 
 const files = [];
-for (let i = 0; i < UPLOADS; i++) {
+for (let i = 0; i < WARM_UPLOADS + UPLOADS; i++) {
   files.push(open(`/pdfs/doc-${String(i).padStart(3, '0')}.pdf`, 'b'));
 }
 
@@ -28,6 +31,9 @@ const reads = (startTime) => ({
 export const options = {
   scenarios: {
     warmup: { ...reads(0), duration: `${WARMUP}s` },
+    warmup_upload: {
+      executor: 'shared-iterations', exec: 'warmUpload', vus: 2, iterations: WARM_UPLOADS, startTime: '2s',
+    },
     quiet: reads(WARMUP),
     busy: reads(WARMUP + SECONDS),
     // All uploads in the first third, so a backlog builds up and processing runs during "busy".
@@ -53,10 +59,22 @@ export function read() {
   check(response, { 'read is 200': (r) => r.status === 200 });
 }
 
-export function upload() {
-  const i = exec.scenario.iterationInTest % files.length;  // counts across all virtual users
-  const response = http.post(`${BASE}/documents`, { file: http.file(files[i], `doc-${i}.pdf`, 'application/pdf') }, auth());
+function send(i, name) {
+  const response = http.post(`${BASE}/documents`, { file: http.file(files[i], name, 'application/pdf') }, auth());
   check(response, { 'upload is 202': (r) => r.status === 202 });
+}
+
+// iterationInTest counts across all virtual users, so every file is sent once.
+export function warmUpload() {
+  const i = exec.scenario.iterationInTest;
+  send(i, `warm-${i}.pdf`);
+}
+
+export function upload() {
+  const i = exec.scenario.iterationInTest;
+  if (i < UPLOADS) {  // the executor may start one more at the very end
+    send(WARM_UPLOADS + i, `doc-${i}.pdf`);
+  }
 }
 
 export function handleSummary(data) {
