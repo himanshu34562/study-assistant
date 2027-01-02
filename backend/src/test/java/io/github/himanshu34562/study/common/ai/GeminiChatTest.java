@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,10 @@ import org.junit.jupiter.api.Test;
 import io.github.himanshu34562.study.common.ai.ChatProvider.ChatResult;
 import io.github.himanshu34562.study.common.ai.ChatProvider.Message;
 import io.github.himanshu34562.study.common.ai.ChatProvider.Role;
+import io.github.himanshu34562.study.common.ai.ChatProvider.ToolCall;
+import io.github.himanshu34562.study.common.ai.ChatProvider.ToolResult;
+import io.github.himanshu34562.study.common.ai.ChatProvider.ToolSpec;
+import io.github.himanshu34562.study.common.ai.ChatProvider.ToolUse;
 import tools.jackson.databind.JsonNode;
 
 /** What we send to a chat model and how we read its answers. The answers copy real ones (Jan 1, 2027). */
@@ -100,5 +105,45 @@ class GeminiChatTest {
         return "{\"candidates\": [{\"content\": {\"role\": \"model\", \"parts\": [{\"text\": \"" + text
                 + "\"}]}, \"finishReason\": \"" + finishReason + "\"}], "
                 + "\"usageMetadata\": {\"promptTokenCount\": 5, \"candidatesTokenCount\": 2, \"totalTokenCount\": 7}}";
+    }
+
+    private static final ToolSpec ADD = new ToolSpec("add", "Adds a topic",
+            Map.of("type", "object", "properties", Map.of("topic", Map.of("type", "string"))));
+
+    @Test
+    void toolsAreDeclaredAndToolCallsAreRead() {
+        server.answer(200, """
+                {"candidates": [{"content": {"role": "model", "parts": [
+                  {"functionCall": {"name": "add", "args": {"topic": "TCP"}, "id": "call_1"}, "thoughtSignature": "sig"},
+                  {"functionCall": {"name": "add", "args": {"topic": "UDP"}, "id": "call_2"}}]}, "finishReason": "STOP"}]}""");
+
+        ChatResult result = chat.chat(QUESTION, List.of(ADD), ToolUse.AUTO);
+
+        assertThat(result.text()).isEmpty();
+        assertThat(result.toolCalls()).containsExactly(new ToolCall("call_1", "add", Map.of("topic", "TCP"), "sig"),
+                new ToolCall("call_2", "add", Map.of("topic", "UDP"), null));
+        JsonNode sent = server.requests.getFirst();
+        assertThat(sent.at("/tools/0/functionDeclarations/0/name").asString()).isEqualTo("add");
+        assertThat(sent.at("/tools/0/functionDeclarations/0/parameters/properties/topic/type").asString()).isEqualTo("string");
+        assertThat(sent.at("/toolConfig/functionCallingConfig/mode").asString()).isEqualTo("AUTO");
+    }
+
+    // Gemini answers 400 when a signature is missing, so it has to go back exactly as it came.
+    @Test
+    void callsGoBackWithTheirSignatureAndAllResultsInOneTurn() {
+        server.answer(200, reply("Added.", "STOP"));
+        ToolCall first = new ToolCall("call_1", "add", Map.of("topic", "TCP"), "sig");
+        ToolCall second = new ToolCall("call_2", "add", Map.of("topic", "UDP"), null);
+
+        chat.chat(List.of(QUESTION.getFirst(), Message.toolCalls(List.of(first, second)), Message.toolResults(
+                List.of(new ToolResult(first, "ok"), new ToolResult(second, "full")))), List.of(ADD), ToolUse.NONE);
+
+        JsonNode sent = server.requests.getFirst();
+        assertThat(sent.get("contents")).extracting(c -> c.get("role").asString()).containsExactly("user", "model", "user");
+        assertThat(sent.at("/contents/1/parts/0/thoughtSignature").asString()).isEqualTo("sig");
+        assertThat(sent.at("/contents/1/parts/1").has("thoughtSignature")).isFalse();
+        assertThat(sent.at("/contents/2/parts/1/functionResponse/id").asString()).isEqualTo("call_2");
+        assertThat(sent.at("/contents/2/parts/1/functionResponse/response/result").asString()).isEqualTo("full");
+        assertThat(sent.at("/toolConfig/functionCallingConfig/mode").asString()).isEqualTo("NONE");
     }
 }
