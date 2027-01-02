@@ -173,7 +173,7 @@ Moved out of `warmup` in Phase 2: `Chunk`, `TextChunker` to `ingestion`; `Embedd
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
 Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
 person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
-Phase notes exist for Phases 1 to 3; no Phase 0 note yet (offer one).
+Phase notes exist for Phases 1 to 4; no Phase 0 note yet (offer one).
 
 **Phase 2 done** and merged into `main` (Jan 1, 2027; merge commit `ed1cd7c`). The person approved the
 merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
@@ -200,17 +200,30 @@ person; CI passed on `bd828ae`. 179 backend + 4 frontend tests green at `b307bbe
 - `POST /chat`, `GET /conversations[/{id}]`, `GET /search`. `ChatService`: user limit, answer cache (first
   questions), 6 passages, `RagPrompt`, model, citations checked, stored. Raise `RagPrompt.VERSION` with the prompt.
 - Chat models: `gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite` (the person's choice; **may be shut
-  down from May 7, 2027**). `chat(messages)` has no tools parameter yet: Phase 4 adds it.
+  down from May 7, 2027**). 
 - Redis: `common.limit` (token bucket, Lua) and `chat.AnswerCache`. The app works without Redis.
   Embedding free tier (AI Studio, Jan 1, 2027): 100 RPM, 30K TPM, 1,000 RPD; **every text in a batch is one
   request**. Each chat model: 15 RPM, 250K TPM, 500 RPD.
-- Migrations V5 (content_hash) and V6 (conversations): NOT yet applied to the Compose DB.
+- Migrations V5 (content_hash) and V6 (conversations): applied to the Compose DB, so **V1-V6 are frozen**.
 - Frontend: Vite + React in `frontend/`, dev server proxies `/api` to 8080 (`BACKEND_URL` overrides).
 - Evaluation: `scripts/eval/run.py`. Real lecture (34 questions): hit@1 29, hit@3 34, pictures not
   read. The PDF stays out of git. Always name the sample size.
-- `redis` runs in Compose. The person still has to start the Phase 3 jar (their first try ran the old one, P3-05).
+- `redis` runs in Compose. The person tried the page on Jan 2, 2027: works. `6d8e33d` (docs) is not pushed yet.
 
-Next: Phase 4 (agent tools).
+**Phase 4 built** on branch `phase-4-agent` (Jan 2, 2027), **not merged, not pushed**: waiting for the person's OK.
+216 backend + 4 frontend tests green, code of `ae89b66`. Full walkthrough: `docs/phases/phase-4-agent.md`;
+decisions D34-D40; difficulties P4-01 to P4-04.
+- `POST /agent`, `/quizzes`, `/revision-items`, `DELETE /documents/{id}` (the last one is not in DESIGN.md; proposed to
+  the person before the phase). Own loop in `agent/AgentService`; limits in `app.agent.*`. A new tool = one new `AgentTool` bean.
+- Six tools; none deletes, and that is on purpose. Tool names and descriptions are prompt text.
+- Gemini: the thought signature of a tool call must go back unchanged (else 400); the two models accept each other's.
+- `FakeChat`: `/tool_name {json}` as the request makes it call that tool.
+- Migrations V7 (revision_items), V8 (quizzes), V9 (summaries): NOT yet applied to the Compose DB.
+- Evaluation: `scripts/eval/agent.py` (`--only`, `--repeat`): 15/15 in the last run. Prompt injection is reduced, not solved:
+  tool never called in 26 attempts, text influenced in 1 of the last 12. Repeat those cases after any prompt or model change.
+- Raise `Summarizer.VERSION` with its prompt. Never run `find /` in WSL (P4-04).
+
+Next: merge after approval, then Phase 5 (load test, split ingestion, queue).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands

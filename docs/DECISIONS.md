@@ -66,3 +66,10 @@ The rejected alternatives are in `docs/phases/phase-3-rag-chat.md`, section 4.
 | D31 | 2027-01-01 | Evaluation on synthetic notes first, results in `results/` | Nothing private goes to Google. Too easy (100%), so a real lecture followed the same day: hit@1 29/34, hit@3 34/34 |
 | D32 | 2027-01-01 | Embedding limits: 100 texts a minute in total, documents 50 + 20 burst, questions 20 + 10 burst | AI Studio: 100 RPM, 30K TPM, 1,000 RPD, and every text counts (P3-03) |
 | D33 | 2027-01-01 | Chat limit stays 10 a minute + burst 5, for each model | AI Studio: 15 RPM, 250K TPM, 500 RPD for each of the two models, so 10 + 5 is exactly the most we may send |
+| D34 | 2027-01-02 | Own agent loop, no framework; at most 6 rounds, 12 tool calls, 60 s, and no tools in the last round | To learn it, and because only code can guarantee an end |
+| D35 | 2027-01-02 | Chat and assistant are separate modes and endpoints, sharing conversations | A plain question costs one model call and can be cached; the agent needs at least two |
+| D36 | 2027-01-02 | No tool deletes; tools get the user from the token and see small numbers instead of ids | A misled agent can only do things that can be undone, and only for its own user |
+| D37 | 2027-01-02 | Quizzes come from a separate, forced tool call; our code checks and shuffles them; answers stay on the server until checked | Structure from a schema, trust from code |
+| D38 | 2027-01-02 | One stored summary per document, attached word for word by our code | Saves quota; the agent can't change it |
+| D39 | 2027-01-02 | If the model fails after a tool has run: 200 with the list of what was done | A 503 would invite a repeat and a second quiz |
+| D40 | 2027-01-02 | `DELETE /documents/{id}` (not in DESIGN.md): row first, then file; 409 while PROCESSING; quotes in old answers stay | A leftover file is harmless, a row without its file is not |
