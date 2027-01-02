@@ -58,12 +58,12 @@ class Ingestor {
     }
 
     private void process(Claimed document) {
-        long start = System.nanoTime();
+        Stages stages = new Stages();
         try {
-            int count = store(document);
+            int count = store(document, stages);
             finish(document, null);
-            log.info("Document {} is READY: {} chunks in {} ms", document.id(), count,
-                    (System.nanoTime() - start) / 1_000_000);
+            log.info("Document {} is READY: {} chunks in {} ms ({})", document.id(), count,
+                    stages.totalMillis(), stages);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.info("Shutting down: document {} will be processed again at the next start", document.id());
@@ -77,14 +77,18 @@ class Ingestor {
         }
     }
 
-    private int store(Claimed document) throws InterruptedException {
+    private int store(Claimed document, Stages stages) throws InterruptedException {
         List<Chunk> all = chunker.chunkPages(extractor.extract(document::open, document.contentType()));
+        stages.textDone();
         if (all.isEmpty()) {
             throw new IngestionException("No text found in this file. Scanned pages (images) are not supported.");
         }
         for (int from = 0; from < all.size(); from += batchSize) {
             List<Chunk> batch = all.subList(from, Math.min(from + batchSize, all.size()));
-            chunks.saveAll(document.id(), embedder.modelName(), batch, vectorsFor(batch));
+            List<float[]> vectors = vectorsFor(batch);
+            stages.vectorsDone();
+            chunks.saveAll(document.id(), embedder.modelName(), batch, vectors);
+            stages.savingDone();
         }
         chunks.deleteFrom(document.id(), all.size());
         return all.size();
@@ -128,5 +132,33 @@ class Ingestor {
             case AiException ai -> "The AI service is not available right now. Try again later.";
             default -> "Something went wrong while processing this file.";
         };
+    }
+
+    /** Where the time of one document went; the load test reads it from the log. */
+    private static final class Stages {
+        private final long start = System.nanoTime();
+        private long last = start;
+        private long text;
+        private long vectors;
+        private long saving;
+
+        void textDone() { text += lap(); }
+        void vectorsDone() { vectors += lap(); }
+        void savingDone() { saving += lap(); }
+
+        private long lap() {
+            long now = System.nanoTime();
+            long passed = now - last;
+            last = now;
+            return passed;
+        }
+
+        long totalMillis() { return (System.nanoTime() - start) / 1_000_000; }
+
+        @Override
+        public String toString() {
+            return "text %d, vectors %d, saving %d".formatted(
+                    text / 1_000_000, vectors / 1_000_000, saving / 1_000_000);
+        }
     }
 }

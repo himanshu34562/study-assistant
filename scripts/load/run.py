@@ -1,0 +1,202 @@
+"""Load test: how fast are documents processed, and do reads get slower meanwhile?
+
+Usage (repo root, everything committed):
+    python3 scripts/load/run.py --label before [--repeat 3] [--workers 1] [--fake-delay 0ms]
+
+Needs Docker, Java and Maven. Uses its own throwaway Postgres and Redis (ports 25432, 26379) and the
+app on 28080, never your Compose database. AI is the fake provider: no network, no quota.
+Every run starts with an empty database. Results go to results/load-<label>-<time>.json.
+"""
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import platform
+import re
+import statistics
+import subprocess
+import tempfile
+import time
+import urllib.request
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+HERE = pathlib.Path(__file__).resolve().parent
+BASE = "http://localhost:28080"
+PG, REDIS, K6 = "sa-load-pg", "sa-load-redis", "sa-load-k6"
+# Separate CPUs, so the load generator and the database don't take time from the app. Two logical
+# CPUs for the app is about a small cloud machine.
+APP_CPUS, DB_CPUS, K6_CPUS = "0,1", "2,3", "4-7"
+
+
+def sh(*command, **options):
+    return subprocess.run(command, check=True, text=True, capture_output=True, **options).stdout.strip()
+
+
+def build(work):
+    """A jar of exactly the committed code: built in a fresh clone, not in the working folder."""
+    if sh("git", "-C", str(REPO), "status", "--porcelain"):
+        raise SystemExit("Commit first: a result must belong to a commit.")
+    sh("git", "clone", "-q", str(REPO), str(work / "src"))
+    sh("mvn", "-o", "-q", "-DskipTests", "package", cwd=work / "src/backend")
+    return next((work / "src/backend").glob("**/target/study-*.jar"))
+
+
+def start_containers():
+    sh("docker", "run", "-d", "--rm", "--name", PG, "--cpuset-cpus", DB_CPUS, "--memory", "256m",
+       "-e", "POSTGRES_USER=study", "-e", "POSTGRES_PASSWORD=load", "-e", "POSTGRES_DB=study",
+       "-p", "127.0.0.1:25432:5432", "pgvector/pgvector:0.8.7-pg18", "postgres", "-c", "shared_buffers=64MB")
+    sh("docker", "run", "-d", "--rm", "--name", REDIS, "--cpuset-cpus", DB_CPUS,
+       "-p", "127.0.0.1:26379:6379", "redis:7-alpine")
+    while subprocess.run(["docker", "exec", PG, "pg_isready", "-h", "127.0.0.1", "-U", "study"],
+                         capture_output=True).returncode:
+        time.sleep(0.3)
+
+
+def stop_containers():
+    subprocess.run(["docker", "stop", "-t", "2", K6, PG, REDIS], capture_output=True)
+
+
+def start_app(jar, work, args, log):
+    env = {**os.environ, "JWT_SECRET": "load-test-only-secret-0123456789abcdef", "POSTGRES_PASSWORD": "load",
+           "EMBEDDING_PROVIDER": "fake", "CHAT_PROVIDER": "fake", "STORAGE_DIR": str(work / "uploads")}
+    return subprocess.Popen(
+        ["taskset", "-c", APP_CPUS, "java", f"-Xmx{args.heap}", "-jar", str(jar), "--server.port=28080",
+         "--spring.datasource.url=jdbc:postgresql://localhost:25432/study", "--spring.data.redis.port=26379",
+         f"--app.ingestion.workers={args.workers}", f"--app.embedding.fake-delay={args.fake_delay}",
+         "--app.limits.user.per-minute=1000000", "--app.limits.user.burst=100000"],
+        env=env, stdout=log, stderr=subprocess.STDOUT)
+
+
+def post(path, body):
+    request = urllib.request.Request(BASE + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(request, timeout=10))
+
+
+def wait_for_health(app):
+    for _ in range(120):
+        try:
+            return json.load(urllib.request.urlopen(BASE + "/health", timeout=2))
+        except OSError:
+            if app.poll() is not None:
+                raise SystemExit("The app stopped during startup, see the log.")
+            time.sleep(0.5)
+    raise SystemExit("The app did not start.")
+
+
+def users(count=5):
+    tokens = []
+    for i in range(count):
+        account = {"email": f"load-{i}@example.com", "password": "only for load tests"}
+        post("/auth/signup", account)
+        login = post("/auth/login", account)
+        tokens.append(next(v for v in login.values() if isinstance(v, str) and v.count(".") == 2))
+    return tokens
+
+
+def sql(query):
+    return sh("docker", "exec", PG, "psql", "-U", "study", "-d", "study", "-At", "-F", ",", "-c", query)
+
+
+def wait_until_processed(limit=300):
+    for _ in range(limit):
+        if sql("SELECT count(*) FROM documents WHERE status IN ('UPLOADED', 'PROCESSING')") == "0":
+            return
+        time.sleep(1)
+    print("WARNING: documents are still waiting after", limit, "s")
+
+
+def process_numbers(pid):
+    status = pathlib.Path(f"/proc/{pid}/status").read_text()
+    ticks = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    return {"peak_rss_mb": int(re.search(r"VmHWM:\s+(\d+)", status)[1]) // 1024,
+            "cpu_seconds": round((int(ticks[11]) + int(ticks[12])) / os.sysconf("SC_CLK_TCK"), 1)}
+
+
+def scenario(metrics, name):
+    def values(metric):
+        return metrics.get(f"{metric}{{scenario:{name}}}", {}).get("values", {})
+    times = values("http_req_duration")
+    return {"requests": times.get("count"), "failed_share": values("http_req_failed").get("rate"),
+            "not_sent": values("dropped_iterations").get("count", 0),
+            **{f"{k}_ms": round(times[v], 1) for k, v in
+               {"median": "med", "p95": "p(95)", "p99": "p(99)", "max": "max"}.items() if v in times}}
+
+
+def ingestion(log_text):
+    statuses = dict(line.split(",") for line in sql("SELECT status, count(*) FROM documents GROUP BY 1").splitlines())
+    seconds, median, worst = sql("""
+        SELECT extract(epoch FROM max(n.created_at) - min(d.created_at)),
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM n.created_at - d.created_at)),
+               max(extract(epoch FROM n.created_at - d.created_at))
+        FROM documents d JOIN notifications n ON n.document_id = d.id""").split(",")
+    stages = re.findall(r"chunks in (\d+) ms \(text (\d+), vectors (\d+), saving (\d+)\)", log_text)
+    done = int(statuses.get("READY", 0))
+    return {"documents": statuses, "chunks": int(sql("SELECT count(*) FROM chunks")),
+            "seconds_first_upload_to_last_ready": round(float(seconds), 1),
+            "documents_per_minute": round(60 * done / float(seconds), 1),
+            "upload_to_ready_s": {"median": round(float(median), 1), "max": round(float(worst), 1)},
+            "median_ms_per_document": dict(zip(["total", "text", "vectors", "saving"],
+                                               (statistics.median(map(int, s)) for s in zip(*stages))))}
+
+
+def one_run(jar, work, args, number):
+    log_path = work / f"app-{number}.log"
+    app = None
+    start_containers()
+    try:
+        with open(log_path, "w") as log:
+            app = start_app(jar, work, args, log)
+            health = wait_for_health(app)
+            k6 = sh("docker", "run", "--rm", "--name", K6, "--network", "host", "--cpuset-cpus", K6_CPUS,
+                    "-v", f"{HERE}:/scripts:ro", "-v", f"{work / 'pdfs'}:/pdfs:ro",
+                    "-e", f"BASE={BASE}", "-e", f"TOKENS={json.dumps(users())}", "-e", f"READ_RATE={args.read_rate}",
+                    "-e", f"SECONDS={args.seconds}", "-e", f"UPLOADS={args.uploads}",
+                    "grafana/k6:latest", "run", "--quiet", "--no-color", "/scripts/load.js")
+            metrics = json.loads(k6[k6.index("{"):])["metrics"]
+            wait_until_processed()
+            return {"commit": health["commit"], "ingestion": ingestion(log_path.read_text()),
+                    "reads_quiet": scenario(metrics, "quiet"), "reads_busy": scenario(metrics, "busy"),
+                    "uploads": scenario(metrics, "upload"), "app_process": process_numbers(app.pid)}
+    finally:
+        if app:
+            app.terminate()
+            app.wait(20)
+        stop_containers()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--label", required=True)
+    parser.add_argument("--repeat", type=int, default=3)
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--fake-delay", default="0ms")
+    parser.add_argument("--heap", default="256m")
+    parser.add_argument("--read-rate", type=int, default=100, help="reads per second")
+    parser.add_argument("--uploads", type=int, default=60)
+    parser.add_argument("--pages", type=int, default=20)
+    parser.add_argument("--seconds", type=int, default=20, help="length of the quiet and of the busy part")
+    args = parser.parse_args()
+    cpu = re.search(r"model name\s*: (.*)", pathlib.Path("/proc/cpuinfo").read_text())[1]
+    with tempfile.TemporaryDirectory(prefix="sa-load-", ignore_cleanup_errors=True) as folder:
+        work = pathlib.Path(folder)
+        jar = build(work)
+        sh("python3", str(HERE / "make_pdfs.py"), str(work / "pdfs"),
+           "--count", str(args.uploads), "--pages", str(args.pages))
+        runs = []
+        for number in range(args.repeat):
+            runs.append(one_run(jar, work, args, number))
+            print(json.dumps(runs[-1], indent=1), flush=True)
+    result = {"label": args.label, "date": datetime.datetime.now().isoformat(timespec="seconds"),
+              "settings": vars(args),
+              "machine": {"cpu": cpu, "ram_mb": os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") // 2**20,
+                          "system": platform.platform(), "cpus": {"app": APP_CPUS, "database": DB_CPUS, "k6": K6_CPUS},
+                          "java": sh("java", "--version").splitlines()[0], "k6": "2.4.0 (Docker)"},
+              "ai": "fake provider, no network", "runs": runs}
+    path = REPO / "results" / f"load-{args.label}-{datetime.datetime.now():%Y%m%d-%H%M%S}.json"
+    path.write_text(json.dumps(result, indent=2) + "\n")
+    print("Written:", path.relative_to(REPO))
+
+
+if __name__ == "__main__":
+    main()

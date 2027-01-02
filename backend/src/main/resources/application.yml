@@ -62,6 +62,7 @@ app:
     provider: ${EMBEDDING_PROVIDER:gemini}  # gemini, or fake (no network; word overlap, not meaning)
     model: gemini-embedding-2
     timeout: 30s
+    fake-delay: 0ms                         # only for load tests: the fake waits this long per call
     retry:                # waits of about 2, 4, 8, 16, 32 s: long enough to outlast a per-minute limit
       max-attempts: 6
       initial-delay: 2s
