@@ -3,11 +3,14 @@ package io.github.himanshu34562.study.common;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
+import java.util.Properties;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.boot.info.GitProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -52,13 +55,25 @@ class HealthControllerTest {
                 .bodyJson().isLenientlyEqualTo("{\"status\":\"DOWN\",\"database\":\"DOWN\"}");
     }
 
-        @Test
+    @Test
     void wrongMethodIs405ProblemDetail() {
         // /health only accepts GET; Spring answers 405 in the standard error shape.
         assertThat(mvc.post().uri("/health"))
                 .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson().isLenientlyEqualTo("{\"status\":405,\"title\":\"Method Not Allowed\"}");
+    }
+
+    @Test
+    void commitShowsUncommittedChanges() {
+        Properties git = new Properties();
+        git.setProperty("commit.id.abbrev", "7b31292");
+        git.setProperty("dirty", "false");
+        assertThat(HealthController.commitOf(new GitProperties(git))).isEqualTo("7b31292");
+
+        git.setProperty("dirty", "true");
+        assertThat(HealthController.commitOf(new GitProperties(git))).isEqualTo("7b31292-dirty");
+        assertThat(HealthController.commitOf(null)).isEqualTo("unknown");
     }
 
     @Test

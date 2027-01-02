@@ -56,7 +56,9 @@ class StudyApplicationTest {
         // Real controller, real (Testcontainers) database: no mocks in this test.
         HealthController.Health health = context.getBean(HealthController.class).health().getBody();
 
-        assertThat(health).isEqualTo(new HealthController.Health("UP", "UP"));
+        assertThat(health.status()).isEqualTo("UP");
+        assertThat(health.database()).isEqualTo("UP");
+        assertThat(health.commit()).isNotBlank();  // "unknown" in a copy without .git
     }
         @Test
     @Transactional  // rolled back at the end: the shared test database stays clean
