@@ -2,11 +2,8 @@ package io.github.himanshu34562.study.ingestion;
 
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
-import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The two queues. Spring creates them on the first connection if they don't exist yet. RabbitMQ
@@ -18,12 +15,6 @@ class IngestionMessaging {
 
     static final String QUEUE = "documents.ingest";
     static final String DEAD = "documents.ingest.dead";
-
-    /** Messages as JSON, readable in RabbitMQ's web page. Without it: Java's own serialization. */
-    @Bean
-    JacksonJsonMessageConverter jsonMessages(JsonMapper json) {
-        return new JacksonJsonMessageConverter(json);
-    }
 
     /**
      * Quorum queue: messages are on disk, and RabbitMQ counts the deliveries of each one. A message

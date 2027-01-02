@@ -22,8 +22,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter.SseEventBuilder;
 
 /**
- * The open SSE connections, per user. In this process's memory only: with several copies of the
- * app, a push would have to reach the copy that holds the connection (Phase 6).
+ * The open SSE connections, per user. In this process's memory only;
+ * NotificationBroadcast brings every notification to every process.
  *
  * <p>An open stream costs a socket and a little memory, not a thread: Spring MVC gives the request
  * thread back once the controller returns, and we write from virtual threads when there is news.
