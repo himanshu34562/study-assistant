@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -27,7 +28,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Upload to READY through the whole app, with the real worker thread and the fake embedder. Not
+ * Upload to READY through the whole app, with a real RabbitMQ and the fake embedder. Not
  * @Transactional: the worker starts after the upload commits, and a test transaction never does.
  * Every test uses its own new users, so the rows left behind disturb nobody.
  */
@@ -46,7 +47,10 @@ class IngestionIntegrationTest {
     private ChunkSearch search;
 
     @Autowired
-    private IngestionQueue queue;
+    private IngestionRelay relay;
+
+    @Autowired
+    private RabbitTemplate rabbit;
 
     @Autowired
     private DocumentProcessing documents;
@@ -129,24 +133,91 @@ class IngestionIntegrationTest {
         assertThat(post("/documents/" + id + "/retry")).hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    @Test
-    void aDocumentInterruptedByACrashIsPickedUpAgain() throws Exception {
-        UUID id = upload("crash.pdf", SampleFiles.pdf("survives a crash"));
-        awaitFinished(id);
-        // What the database looks like if the app died in the middle: no event, no worker.
-        jdbc.update("UPDATE documents SET status = 'PROCESSING' WHERE id = ?", id);
+    // --- the queue: messages can be lost, late, repeated or hopeless ---
 
-        queue.recover();
-        queue.sweep();  // (the scheduled sweep may beat us to it, so UPLOADED is not asserted)
+    @Test
+    void anUploadWhoseMessageWasNeverSentIsFoundInTheDatabase() throws Exception {
+        UUID id = upload("lost.pdf", SampleFiles.pdf("survives a lost message"));
+        awaitFinished(id);
+        // What the database looks like if the app died between the commit and sending.
+        jdbc.update("UPDATE documents SET status = 'UPLOADED', queued_at = NULL WHERE id = ?", id);
+
+        relay.wake();
 
         assertThat(awaitFinished(id).get("status").asString()).isEqualTo("READY");
+        assertThat(jdbc.queryForObject("SELECT queued_at IS NOT NULL FROM documents WHERE id = ?",
+                Boolean.class, id)).isTrue();
     }
 
     @Test
-    void onlyOneWorkerCanClaimADocument() throws Exception {
-        UUID id = upload("claim.pdf", SampleFiles.pdf("x"));
+    void aMessageThatArrivesTwiceIsProcessedOnce() throws Exception {
+        UUID id = upload("twice.pdf", SampleFiles.pdf("only once"));
         awaitFinished(id);
-        assertThat(documents.claim(id)).isEmpty();  // already done
+
+        rabbit.convertAndSend("", IngestionMessaging.QUEUE, new IngestDocument(id));
+        rabbit.convertAndSend("", IngestionMessaging.QUEUE, new IngestDocument(id));
+        UUID later = upload("later.pdf", SampleFiles.pdf("after the duplicates"));
+        awaitFinished(later);  // one worker, in order: the duplicates have been handled
+
+        assertThat(jdbc.queryForObject("SELECT attempt FROM documents WHERE id = ?", Integer.class, id)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE document_id = ?",
+                Integer.class, id)).isEqualTo(1);
+    }
+
+    @Test
+    void theNextWorkerTakesOverAndTheOldOneCanNoLongerFinish() throws Exception {
+        UUID id = upload("takeover.pdf", SampleFiles.pdf("x"));
+        awaitFinished(id);
+        // queued_at stays set, so the relay doesn't interfere.
+        jdbc.update("UPDATE documents SET status = 'UPLOADED' WHERE id = ?", id);
+
+        DocumentProcessing.Claimed first = documents.claim(id, false).orElseThrow();
+        assertThat(documents.claim(id, false)).isEmpty();  // a duplicate message changes nothing
+        DocumentProcessing.Claimed second = documents.claim(id, true).orElseThrow();  // delivered again
+
+        assertThat(documents.markFailed(first, "too late")).isFalse();
+        assertThat(documents.markReady(second)).isTrue();
+        assertThat(document(id).get("status").asString()).isEqualTo("READY");
+    }
+
+    @Test
+    void aFailingTryIsRepeatedLaterAndAHopelessOneEndsInFailed() throws Exception {
+        UUID id = upload("unlucky.pdf", SampleFiles.pdf("x"));
+        awaitFinished(id);
+        jdbc.update("DELETE FROM chunks WHERE document_id = ?", id);
+        // A database error for this document only, for as long as the trigger exists.
+        jdbc.execute("""
+                CREATE OR REPLACE FUNCTION reject_chunk() RETURNS trigger LANGUAGE plpgsql AS
+                $$ BEGIN RAISE EXCEPTION 'test: the disk is full'; END $$""");
+        jdbc.execute("CREATE TRIGGER reject_chunk BEFORE INSERT ON chunks FOR EACH ROW WHEN (NEW.document_id = '"
+                + id + "') EXECUTE FUNCTION reject_chunk()");
+        try {
+            jdbc.update("UPDATE documents SET status = 'UPLOADED', attempt = 0, queued_at = NULL WHERE id = ?", id);
+            relay.wake();
+
+            JsonNode end = awaitFinished(id);
+            assertThat(end.get("status").asString()).isEqualTo("FAILED");
+            assertThat(end.get("failureReason").asString()).contains("several tries");
+            assertThat(jdbc.queryForObject("SELECT attempt FROM documents WHERE id = ?", Integer.class, id))
+                    .as("the first delivery and max-redeliveries repeats").isEqualTo(4);
+        } finally {
+            jdbc.execute("DROP TRIGGER reject_chunk ON chunks");
+        }
+
+        assertThat(post("/documents/" + id + "/retry")).hasStatus(HttpStatus.ACCEPTED);
+        assertThat(awaitFinished(id).get("status").asString()).isEqualTo("READY");  // the cause is gone
+    }
+
+    @Test
+    void aDocumentNobodyFinishesIsSentAgain() throws Exception {
+        UUID id = upload("stuck.pdf", SampleFiles.pdf("x"));
+        awaitFinished(id);
+        // Its worker is gone and its message too; only the age shows that something is wrong.
+        jdbc.update("UPDATE documents SET status = 'PROCESSING', claimed_at = now() - interval '3 hours' WHERE id = ?", id);
+
+        relay.wake();
+
+        assertThat(awaitFinished(id).get("status").asString()).isEqualTo("READY");
     }
 
     private JsonNode awaitFinished(UUID id) {

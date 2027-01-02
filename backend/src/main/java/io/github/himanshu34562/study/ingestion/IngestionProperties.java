@@ -9,7 +9,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
-/** The app.ingestion block: chunk sizes, limits for untrusted files, and the worker pool. */
+/**
+ * The app.ingestion block: chunk sizes, limits for untrusted files, and the queue:
+ * consume = this process takes documents from the queue; maxRedeliveries = after this many repeats a
+ * message is dead; retryDelay = shortest wait before a repeat; lostAfter = a document that isn't
+ * finished by then is sent again (must be longer than the slowest document takes). */
 @Validated
 @ConfigurationProperties("app.ingestion")
 record IngestionProperties(
@@ -19,5 +23,8 @@ record IngestionProperties(
         @NotNull Duration extractTimeout,
         @Min(1) @Max(100) int embedBatchSize,
         @Min(1) int workers,
-        @Min(1) int queueCapacity,
-        @NotNull Duration sweepInterval) {}
+        boolean consume,
+        @Min(1) int maxRedeliveries,
+        @NotNull Duration retryDelay,
+        @NotNull Duration sweepInterval,
+        @NotNull Duration lostAfter) {}

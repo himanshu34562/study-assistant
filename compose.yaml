@@ -41,5 +41,28 @@ services:
       timeout: 3s
       retries: 10
 
+  rabbitmq:
+    # The queue between upload and processing. Needs 4.3 or newer (delayed repeats).
+    image: rabbitmq:4.4.2-alpine
+    # Its data folder is named after the host, so the name must stay the same.
+    hostname: rabbitmq
+    # Not root: an early healthcheck as root would create a file that the server can't read.
+    user: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: study
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-study-dev-only}
+    ports:
+      - "127.0.0.1:5672:5672"
+    volumes:
+      # Waiting messages survive 'docker compose down'.
+      - rabbitmq:/var/lib/rabbitmq
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
 volumes:
   pgdata:
+  rabbitmq:

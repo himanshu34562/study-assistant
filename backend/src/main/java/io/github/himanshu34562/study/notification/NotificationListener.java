@@ -16,16 +16,16 @@ import io.github.himanshu34562.study.ingestion.DocumentProcessed;
 class NotificationListener {
 
     private final NotificationRepository notifications;
-    private final NotificationStreams streams;
+    private final NotificationBroadcast broadcast;
     private final ApplicationEventPublisher events;
 
     /** Internal to this module: carries the saved row from the first step to the second. */
     record Saved(Notification notification) {}
 
-    NotificationListener(NotificationRepository notifications, NotificationStreams streams,
+    NotificationListener(NotificationRepository notifications, NotificationBroadcast broadcast,
             ApplicationEventPublisher events) {
         this.notifications = notifications;
-        this.streams = streams;
+        this.broadcast = broadcast;
         this.events = events;
     }
 
@@ -40,6 +40,6 @@ class NotificationListener {
 
     @TransactionalEventListener  // after the commit
     void push(Saved saved) {
-        streams.push(saved.notification());
+        broadcast.send(saved.notification());
     }
 }

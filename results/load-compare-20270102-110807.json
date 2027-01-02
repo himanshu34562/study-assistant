@@ -1,0 +1,771 @@
+{
+  "label": "compare",
+  "date": "2027-01-02T11:08:06",
+  "settings": {
+    "label": "compare",
+    "rounds": 3,
+    "variants": [
+      {
+        "name": "before",
+        "commit": "e49f295",
+        "workers": 1,
+        "processes": 1
+      },
+      {
+        "name": "queue",
+        "commit": "9033e65",
+        "workers": 1,
+        "processes": 1
+      },
+      {
+        "name": "split",
+        "commit": "9033e65",
+        "workers": 1,
+        "processes": 2
+      },
+      {
+        "name": "split-3-workers",
+        "commit": "9033e65",
+        "workers": 3,
+        "processes": 2
+      }
+    ],
+    "fake_delay": "0ms",
+    "heap": "256m",
+    "read_rate": 100,
+    "uploads": 60,
+    "pages": 20,
+    "seconds": 20,
+    "warmup": 40,
+    "warm_uploads": 20
+  },
+  "machine": {
+    "cpu": "Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz",
+    "ram_mb": 3920,
+    "system": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpus": {
+      "app": "0,1",
+      "database": "2,3",
+      "k6": "4-7"
+    },
+    "java": "openjdk 21.0.13.1 2026-11-17 LTS",
+    "k6": "2.4.0 (Docker)"
+  },
+  "ai": "fake provider, no network",
+  "runs": [
+    {
+      "variant": "before",
+      "commit": "e49f295",
+      "ingestion": {
+        "documents": {
+          "READY": "56"
+        },
+        "chunks_in_table": 4560,
+        "seconds_first_upload_to_last_ready": 37.1,
+        "documents_per_minute": 90.6,
+        "upload_to_ready_s": {
+          "median": 18.2,
+          "max": 30.3
+        },
+        "median_ms_per_document": {
+          "total": 550.0,
+          "text": 53.5,
+          "vectors": 9.0,
+          "saving": 468.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.7,
+        "p95_ms": 39.3,
+        "p99_ms": 72.0,
+        "max_ms": 202.7
+      },
+      "reads_busy": {
+        "requests": 1917,
+        "failed_share": 0,
+        "not_sent": 84,
+        "median_ms": 5.0,
+        "p95_ms": 376.5,
+        "p99_ms": 1211.1,
+        "max_ms": 1706.9
+      },
+      "uploads": {
+        "requests": 56,
+        "failed_share": 0,
+        "not_sent": 5,
+        "median_ms": 663.2,
+        "p95_ms": 1561.9,
+        "p99_ms": 1734.7,
+        "max_ms": 1816.7
+      },
+      "ram_available_mb": 1536,
+      "app_processes": [
+        {
+          "peak_rss_mb": 351,
+          "cpus_used_quiet": 0.65,
+          "cpus_used_busy": 0.65
+        }
+      ]
+    },
+    {
+      "variant": "queue",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 41.0,
+        "documents_per_minute": 87.8,
+        "upload_to_ready_s": {
+          "median": 15.8,
+          "max": 34.1
+        },
+        "median_ms_per_document": {
+          "total": 514.5,
+          "text": 43.5,
+          "vectors": 8.0,
+          "saving": 426.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.7,
+        "p95_ms": 37.5,
+        "p99_ms": 81.4,
+        "max_ms": 149.4
+      },
+      "reads_busy": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.5,
+        "p95_ms": 47.6,
+        "p99_ms": 91.4,
+        "max_ms": 376.5
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 42.3,
+        "p95_ms": 345.7,
+        "p99_ms": 477.0,
+        "max_ms": 501.9
+      },
+      "ram_available_mb": 1525,
+      "app_processes": [
+        {
+          "peak_rss_mb": 355,
+          "cpus_used_quiet": 0.6,
+          "cpus_used_busy": 0.81
+        }
+      ]
+    },
+    {
+      "variant": "split",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 28.7,
+        "documents_per_minute": 125.2,
+        "upload_to_ready_s": {
+          "median": 9.7,
+          "max": 21.9
+        },
+        "median_ms_per_document": {
+          "total": 437.0,
+          "text": 37.0,
+          "vectors": 7.0,
+          "saving": 370.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.2,
+        "p95_ms": 26.3,
+        "p99_ms": 37.4,
+        "max_ms": 59.0
+      },
+      "reads_busy": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.7,
+        "p95_ms": 69.9,
+        "p99_ms": 158.1,
+        "max_ms": 338.7
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 12.1,
+        "p95_ms": 27.7,
+        "p99_ms": 36.5,
+        "max_ms": 48.5
+      },
+      "ram_available_mb": 1393,
+      "app_processes": [
+        {
+          "peak_rss_mb": 336,
+          "cpus_used_quiet": 0.48,
+          "cpus_used_busy": 0.52
+        },
+        {
+          "peak_rss_mb": 322,
+          "cpus_used_quiet": 0.0,
+          "cpus_used_busy": 0.26
+        }
+      ]
+    },
+    {
+      "variant": "split-3-workers",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 26.3,
+        "documents_per_minute": 136.8,
+        "upload_to_ready_s": {
+          "median": 8.5,
+          "max": 19.5
+        },
+        "median_ms_per_document": {
+          "total": 1056.0,
+          "text": 94.0,
+          "vectors": 11.0,
+          "saving": 853.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.8,
+        "p95_ms": 30.3,
+        "p99_ms": 50.0,
+        "max_ms": 104.8
+      },
+      "reads_busy": {
+        "requests": 1870,
+        "failed_share": 0,
+        "not_sent": 131,
+        "median_ms": 13.8,
+        "p95_ms": 1257.2,
+        "p99_ms": 2477.3,
+        "max_ms": 3674.5
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 30.7,
+        "p95_ms": 121.5,
+        "p99_ms": 182.9,
+        "max_ms": 224.8
+      },
+      "ram_available_mb": 1502,
+      "app_processes": [
+        {
+          "peak_rss_mb": 367,
+          "cpus_used_quiet": 0.58,
+          "cpus_used_busy": 0.79
+        },
+        {
+          "peak_rss_mb": 335,
+          "cpus_used_quiet": 0.01,
+          "cpus_used_busy": 0.65
+        }
+      ]
+    },
+    {
+      "variant": "before",
+      "commit": "e49f295",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 29.0,
+        "documents_per_minute": 124.2,
+        "upload_to_ready_s": {
+          "median": 12.3,
+          "max": 22.2
+        },
+        "median_ms_per_document": {
+          "total": 414.0,
+          "text": 41.5,
+          "vectors": 7.0,
+          "saving": 357.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 4.2,
+        "p95_ms": 55.5,
+        "p99_ms": 111.0,
+        "max_ms": 182.6
+      },
+      "reads_busy": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 4.7,
+        "p95_ms": 93.9,
+        "p99_ms": 217.5,
+        "max_ms": 438.5
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 25.2,
+        "p95_ms": 124.4,
+        "p99_ms": 233.1,
+        "max_ms": 302.1
+      },
+      "ram_available_mb": 1831,
+      "app_processes": [
+        {
+          "peak_rss_mb": 346,
+          "cpus_used_quiet": 0.65,
+          "cpus_used_busy": 0.89
+        }
+      ]
+    },
+    {
+      "variant": "queue",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 24.7,
+        "documents_per_minute": 146.0,
+        "upload_to_ready_s": {
+          "median": 9.5,
+          "max": 17.8
+        },
+        "median_ms_per_document": {
+          "total": 382.5,
+          "text": 43.0,
+          "vectors": 7.0,
+          "saving": 316.5
+        }
+      },
+      "reads_quiet": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.4,
+        "p95_ms": 15.2,
+        "p99_ms": 36.4,
+        "max_ms": 80.1
+      },
+      "reads_busy": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.4,
+        "p95_ms": 29.8,
+        "p99_ms": 64.6,
+        "max_ms": 119.1
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 13.8,
+        "p95_ms": 75.0,
+        "p99_ms": 134.1,
+        "max_ms": 173.5
+      },
+      "ram_available_mb": 1843,
+      "app_processes": [
+        {
+          "peak_rss_mb": 345,
+          "cpus_used_quiet": 0.64,
+          "cpus_used_busy": 0.86
+        }
+      ]
+    },
+    {
+      "variant": "split",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 26.6,
+        "documents_per_minute": 135.5,
+        "upload_to_ready_s": {
+          "median": 9.5,
+          "max": 19.7
+        },
+        "median_ms_per_document": {
+          "total": 378.0,
+          "text": 34.5,
+          "vectors": 7.0,
+          "saving": 319.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 2.8,
+        "p95_ms": 23.7,
+        "p99_ms": 35.6,
+        "max_ms": 64.5
+      },
+      "reads_busy": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.5,
+        "p95_ms": 134.0,
+        "p99_ms": 269.1,
+        "max_ms": 423.5
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 10.2,
+        "p95_ms": 25.3,
+        "p99_ms": 35.6,
+        "max_ms": 38.7
+      },
+      "ram_available_mb": 1582,
+      "app_processes": [
+        {
+          "peak_rss_mb": 333,
+          "cpus_used_quiet": 0.42,
+          "cpus_used_busy": 0.52
+        },
+        {
+          "peak_rss_mb": 296,
+          "cpus_used_quiet": 0.0,
+          "cpus_used_busy": 0.29
+        }
+      ]
+    },
+    {
+      "variant": "split-3-workers",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 20.4,
+        "documents_per_minute": 176.3,
+        "upload_to_ready_s": {
+          "median": 4.5,
+          "max": 13.5
+        },
+        "median_ms_per_document": {
+          "total": 910.0,
+          "text": 67.0,
+          "vectors": 9.0,
+          "saving": 762.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.0,
+        "p95_ms": 28.0,
+        "p99_ms": 40.0,
+        "max_ms": 72.1
+      },
+      "reads_busy": {
+        "requests": 1997,
+        "failed_share": 0,
+        "not_sent": 4,
+        "median_ms": 12.0,
+        "p95_ms": 392.2,
+        "p99_ms": 712.5,
+        "max_ms": 1292.6
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 20.0,
+        "p95_ms": 53.9,
+        "p99_ms": 136.5,
+        "max_ms": 189.6
+      },
+      "ram_available_mb": 1520,
+      "app_processes": [
+        {
+          "peak_rss_mb": 347,
+          "cpus_used_quiet": 0.43,
+          "cpus_used_busy": 0.67
+        },
+        {
+          "peak_rss_mb": 333,
+          "cpus_used_quiet": 0.01,
+          "cpus_used_busy": 0.49
+        }
+      ]
+    },
+    {
+      "variant": "before",
+      "commit": "e49f295",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 24.5,
+        "documents_per_minute": 146.7,
+        "upload_to_ready_s": {
+          "median": 9.4,
+          "max": 17.7
+        },
+        "median_ms_per_document": {
+          "total": 374.5,
+          "text": 39.0,
+          "vectors": 6.0,
+          "saving": 323.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.2,
+        "p95_ms": 26.0,
+        "p99_ms": 46.8,
+        "max_ms": 130.7
+      },
+      "reads_busy": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.4,
+        "p95_ms": 52.7,
+        "p99_ms": 95.8,
+        "max_ms": 158.1
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 11.6,
+        "p95_ms": 41.5,
+        "p99_ms": 78.7,
+        "max_ms": 109.4
+      },
+      "ram_available_mb": 1858,
+      "app_processes": [
+        {
+          "peak_rss_mb": 333,
+          "cpus_used_quiet": 0.51,
+          "cpus_used_busy": 0.84
+        }
+      ]
+    },
+    {
+      "variant": "queue",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 24.7,
+        "documents_per_minute": 145.9,
+        "upload_to_ready_s": {
+          "median": 9.9,
+          "max": 17.8
+        },
+        "median_ms_per_document": {
+          "total": 373.5,
+          "text": 37.0,
+          "vectors": 6.0,
+          "saving": 308.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.1,
+        "p95_ms": 18.1,
+        "p99_ms": 38.1,
+        "max_ms": 83.9
+      },
+      "reads_busy": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.4,
+        "p95_ms": 59.5,
+        "p99_ms": 240.5,
+        "max_ms": 549.8
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 14.3,
+        "p95_ms": 30.2,
+        "p99_ms": 57.3,
+        "max_ms": 93.5
+      },
+      "ram_available_mb": 1834,
+      "app_processes": [
+        {
+          "peak_rss_mb": 349,
+          "cpus_used_quiet": 0.38,
+          "cpus_used_busy": 0.94
+        }
+      ]
+    },
+    {
+      "variant": "split",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 24.5,
+        "documents_per_minute": 147.2,
+        "upload_to_ready_s": {
+          "median": 7.8,
+          "max": 17.6
+        },
+        "median_ms_per_document": {
+          "total": 361.0,
+          "text": 32.0,
+          "vectors": 6.5,
+          "saving": 305.5
+        }
+      },
+      "reads_quiet": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 2.9,
+        "p95_ms": 24.4,
+        "p99_ms": 42.4,
+        "max_ms": 118.6
+      },
+      "reads_busy": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.0,
+        "p95_ms": 100.2,
+        "p99_ms": 174.6,
+        "max_ms": 265.5
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 10.9,
+        "p95_ms": 20.3,
+        "p99_ms": 30.0,
+        "max_ms": 35.0
+      },
+      "ram_available_mb": 1566,
+      "app_processes": [
+        {
+          "peak_rss_mb": 331,
+          "cpus_used_quiet": 0.45,
+          "cpus_used_busy": 0.46
+        },
+        {
+          "peak_rss_mb": 293,
+          "cpus_used_quiet": 0.0,
+          "cpus_used_busy": 0.3
+        }
+      ]
+    },
+    {
+      "variant": "split-3-workers",
+      "commit": "9033e65",
+      "ingestion": {
+        "documents": {
+          "READY": "60"
+        },
+        "chunks_in_table": 4800,
+        "seconds_first_upload_to_last_ready": 17.9,
+        "documents_per_minute": 201.2,
+        "upload_to_ready_s": {
+          "median": 4.7,
+          "max": 11.0
+        },
+        "median_ms_per_document": {
+          "total": 810.5,
+          "text": 71.0,
+          "vectors": 9.0,
+          "saving": 689.0
+        }
+      },
+      "reads_quiet": {
+        "requests": 2000,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 2.9,
+        "p95_ms": 23.5,
+        "p99_ms": 40.4,
+        "max_ms": 128.7
+      },
+      "reads_busy": {
+        "requests": 2001,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 3.7,
+        "p95_ms": 99.7,
+        "p99_ms": 242.1,
+        "max_ms": 557.1
+      },
+      "uploads": {
+        "requests": 60,
+        "failed_share": 0,
+        "not_sent": 0,
+        "median_ms": 17.7,
+        "p95_ms": 69.9,
+        "p99_ms": 183.0,
+        "max_ms": 186.7
+      },
+      "ram_available_mb": 1545,
+      "app_processes": [
+        {
+          "peak_rss_mb": 329,
+          "cpus_used_quiet": 0.4,
+          "cpus_used_busy": 0.65
+        },
+        {
+          "peak_rss_mb": 308,
+          "cpus_used_quiet": 0.01,
+          "cpus_used_busy": 0.56
+        }
+      ]
+    }
+  ]
+}

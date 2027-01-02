@@ -154,6 +154,11 @@ end of each piece. "First seen" names the file where we met it.
 | `JsonMapper.convertValue` | Jackson (tools.jackson) | a Map into a record | ToolBox, QuizMaker (4) |
 | `NestedExceptionUtils` | Spring (org.springframework.core) | finds the innermost cause of an exception | GeminiClient (4) |
 | `functionDeclarations`, `functionCall`, `functionResponse`, `thoughtSignature`, `toolConfig` | Gemini API | JSON fields of tool calling; the signature must go back unchanged | GeminiChat (4) |
+| `@RabbitListener`, `RabbitTemplate`, `CorrelationData`, `QueueBuilder`, `FanoutExchange`, `AnonymousQueue`, `Binding`, `AmqpHeaders`, `JacksonJsonMessageConverter` | Spring AMQP (org.springframework.amqp) | receive; send; handle for a confirmation; describe queues and exchanges; headers; messages as JSON | ingestion, notification, MessagingConfig (5) |
+| `GitProperties`, `BuildProperties`; `ObjectProvider` | Spring Boot (boot.info); Spring Framework | commit and build time from files in the jar; "this bean, if there is one" | HealthController (5) |
+| `RabbitMQContainer` | Testcontainers | a throwaway RabbitMQ | TestcontainersConfiguration (5) |
+| `constant-arrival-rate`, `scenarios`, `thresholds`, `handleSummary` | k6 | start requests on a fixed schedule; parts of a test; limits; own output | scripts/load/load.js (5) |
+| `x-delayed-retry-*`, delivery limit, dead letter, quorum queue, fanout | RabbitMQ | pause before a repeat; how many; where hopeless messages go; queue on disk; copy to all | IngestionMessaging (5) |
 
 ## 4. Ours (names we chose; renameable unless noted)
 | Kind | Names | Catch |
@@ -174,6 +179,8 @@ end of each piece. "First seen" names the file where we met it.
 | API and config (Phase 3) | /chat, /conversations, /search; question, answer, citations, number, page, snippet; app.chat.*, app.gemini.*, app.limits.*; env CHAT_PROVIDER, REDIS_HOST | `Retry-After` is a standard HTTP header |
 | types (Phase 4) | ToolSpec, ToolCall, ToolResult, ToolUse; AgentTool, AgentRun, ToolBox, AgentService, AgentPrompt, QuizMaker, Summarizer, DocumentTools, RevisionTools, Schema; Conversations, Citations; DocumentText | tool names and descriptions are prompt text: changing them changes behaviour |
 | API and config (Phase 4) | /agent, /quizzes, /revision-items; request, steps, quizId, answers, right, correct, done; app.agent.max-steps, max-tool-calls, max-time | |
+| types (Phase 5) | IngestDocument, IngestionMessaging, IngestionRelay, IngestionListener, NotificationBroadcast, MessagingConfig | queue names documents.ingest, documents.ingest.dead and exchange notifications are stored in RabbitMQ: renaming leaves the old ones behind |
+| API and config (Phase 5) | commit, builtAt (/health); app.ingestion.consume, max-redeliveries, retry-delay, lost-after; app.embedding.fake-delay; env RABBITMQ_HOST, RABBITMQ_USER, RABBITMQ_PASSWORD, INGESTION_CONSUME | retry-delay and max-redeliveries can't be changed on an existing queue |
 
 ## 5. Non-Java files
 | File | From the format | From the tool that reads it | Ours |

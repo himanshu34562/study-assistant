@@ -9,6 +9,9 @@ import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,7 +59,10 @@ class StudyApplicationTest {
         // Real controller, real (Testcontainers) database: no mocks in this test.
         HealthController.Health health = context.getBean(HealthController.class).health().getBody();
 
-        assertThat(health).isEqualTo(new HealthController.Health("UP", "UP"));
+        assertThat(health.status()).isEqualTo("UP");
+        assertThat(health.database()).isEqualTo("UP");
+        assertThat(health.commit()).isNotBlank();  // "unknown" in a copy without .git
+        assertThat(health.builtAt()).isAfter(Instant.now().minus(Duration.ofDays(30)));  // once it said 1980
     }
         @Test
     @Transactional  // rolled back at the end: the shared test database stays clean

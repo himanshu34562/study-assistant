@@ -14,7 +14,7 @@ class AiConfig {
     @Bean
     EmbeddingProvider embeddingProvider(EmbeddingProperties properties, GeminiProperties gemini, TokenBucket buckets) {
         return switch (properties.provider()) {
-            case FAKE -> new FakeEmbedder();
+            case FAKE -> new FakeEmbedder(FakeEmbedder.DEFAULT_DIMENSIONS, properties.fakeDelay());
             case GEMINI -> new GeminiEmbedder(new GeminiClient(gemini, properties.timeout()), properties.model(),
                     new Retrier(properties.retry(), Thread::sleep,
                             requests -> buckets.take("gemini:documents", properties.limit(), requests)),

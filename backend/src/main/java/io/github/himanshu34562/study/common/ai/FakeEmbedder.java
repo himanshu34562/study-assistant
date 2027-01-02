@@ -1,5 +1,6 @@
 package io.github.himanshu34562.study.common.ai;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,7 @@ public final class FakeEmbedder implements EmbeddingProvider {
     public static final int DEFAULT_DIMENSIONS = 768;
 
     private final int dimensions;
+    private final Duration delay;  // per embed() call, like the network round trip of a real provider
 
     // Constructor chaining: Java has no default arguments, so the no-arg constructor
     // delegates to the one below (like a C++ delegating constructor).
@@ -29,11 +31,16 @@ public final class FakeEmbedder implements EmbeddingProvider {
         this(DEFAULT_DIMENSIONS);
     }
 
-    public FakeEmbedder(int dimensions){
+    public FakeEmbedder(int dimensions) {
+        this(dimensions, Duration.ZERO);
+    }
+
+    public FakeEmbedder(int dimensions, Duration delay) {
         if(dimensions <= 0) {
             throw new IllegalArgumentException("dimensions must be > 0, got " + dimensions);
         }
         this.dimensions = dimensions;
+        this.delay = delay;
     }
 
     // @Override: the compiler checks this really matches an interface method,
@@ -41,6 +48,7 @@ public final class FakeEmbedder implements EmbeddingProvider {
     @Override
     public List<float[]> embed(List<String> texts) {
         Objects.requireNonNull(texts , "texts must not be null");
+        pause();
         // Pre-sized to the final count (like std::vector::reserve) to avoid regrowing.
         List<float[]> vectors = new ArrayList<>(texts.size());
         for(String text : texts) {
@@ -60,6 +68,24 @@ public final class FakeEmbedder implements EmbeddingProvider {
     @Override
     public String modelName() {
         return "fake-hash-" + dimensions;
+    }
+
+    // A question is never delayed: load tests measure our own search, not an imitated network.
+    @Override
+    public float[] embedQuery(String question) {
+        return embedText(question);
+    }
+
+    private void pause() {
+        if (delay.isZero()) {
+            return;
+        }
+        try {
+            Thread.sleep(delay);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AiException("Interrupted while waiting", true, null, e);
+        }
     }
 
     // Embeds one text. A text with no letters or digits gives the zero vector.

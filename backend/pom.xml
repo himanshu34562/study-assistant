@@ -126,6 +126,16 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
+        <!-- RabbitMQ: the queue between upload and processing (Spring AMQP). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-rabbitmq</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parser-pdf-module</artifactId>
@@ -166,6 +176,29 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <!-- Writes META-INF/build-info.properties (build time), shown by /health. -->
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                        <configuration>
+                            <!-- The real time. The default is project.build.outputTimestamp, which
+                                 Maven 3.10 sets to 1980, so that equal code gives equal jars. -->
+                            <time>${maven.build.timestamp}</time>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Writes git.properties (commit, uncommitted changes), shown by /health, so a jar
+                 that is older than the code can be recognised (DIFFICULTIES.md, P3-05). The parent
+                 binds it to the build and manages its version. -->
+            <plugin>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <configuration>
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>  <!-- a copy without .git still builds -->
+                </configuration>
             </plugin>
                         <!-- Sets a property per dependency whose value is the jar's path, e.g.
                  ${org.mockito:mockito-core:jar}. Runs early in the build (initialize phase). -->
@@ -198,6 +231,7 @@
                     <systemPropertyVariables>
                         <app.embedding.provider>fake</app.embedding.provider>
                         <app.chat.provider>fake</app.chat.provider>
+                        <app.ingestion.retry-delay>1s</app.ingestion.retry-delay>
                         <app.storage.dir>${project.build.directory}/test-uploads</app.storage.dir>
                     </systemPropertyVariables>
                 </configuration>
