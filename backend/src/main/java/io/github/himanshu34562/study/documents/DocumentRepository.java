@@ -1,5 +1,6 @@
 package io.github.himanshu34562.study.documents;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Repository;
 class DocumentRepository {
 
     private static final String COLUMNS =
-            "id, owner_id, filename, content_type, size_bytes, sha256, storage_key, status, failure_reason, created_at";
+            "id, owner_id, filename, content_type, size_bytes, sha256, storage_key, status, failure_reason, attempt, created_at";
 
     private static final RowMapper<Document> DOCUMENT_ROW = (rs, rowNum) -> new Document(
             rs.getObject("id", UUID.class),
@@ -32,6 +33,7 @@ class DocumentRepository {
             rs.getString("storage_key"),
             rs.getString("status"),
             rs.getString("failure_reason"),
+            rs.getInt("attempt"),
             rs.getObject("created_at", OffsetDateTime.class).toInstant());
 
     private final JdbcTemplate jdbc;
@@ -90,33 +92,52 @@ class DocumentRepository {
 
     /**
      * UPLOADED -> PROCESSING. The check and the change are one statement, so if two workers try at
-     * once, exactly one gets the row back; the other gets empty.
+     * once, exactly one gets the row back; the other gets empty. takeOver also accepts PROCESSING.
      */
-    Optional<Document> claim(UUID id) {
-        return jdbc.query("UPDATE documents SET status = 'PROCESSING' WHERE id = ? AND status = 'UPLOADED' RETURNING "
-                + COLUMNS, DOCUMENT_ROW, id).stream().findFirst();
+    Optional<Document> claim(UUID id, boolean takeOver) {
+        return jdbc.query("""
+                UPDATE documents SET status = 'PROCESSING', attempt = attempt + 1, claimed_at = now()
+                WHERE id = ? AND (status = 'UPLOADED' OR (? AND status = 'PROCESSING')) RETURNING\s""" + COLUMNS,
+                DOCUMENT_ROW, id, takeOver).stream().findFirst();
     }
 
-    /** PROCESSING -> READY or FAILED. */
-    void finish(UUID id, String status, String failureReason) {
-        jdbc.update("UPDATE documents SET status = ?, failure_reason = ? WHERE id = ? AND status = 'PROCESSING'",
-                status, failureReason, id);
+    /** PROCESSING -> READY or FAILED, only for the newest attempt. */
+    boolean finish(UUID id, int attempt, String status, String failureReason) {
+        return jdbc.update("""
+                UPDATE documents SET status = ?, failure_reason = ?
+                WHERE id = ? AND attempt = ? AND status = 'PROCESSING'""", status, failureReason, id, attempt) == 1;
+    }
+
+    Optional<Document> giveUp(UUID id, String failureReason) {
+        return jdbc.query("""
+                UPDATE documents SET status = 'FAILED', failure_reason = ?
+                WHERE id = ? AND status IN ('UPLOADED', 'PROCESSING') RETURNING\s""" + COLUMNS,
+                DOCUMENT_ROW, failureReason, id).stream().findFirst();
     }
 
     /** FAILED -> UPLOADED, for another try. False if it wasn't FAILED. */
     boolean requeueFailed(UUID id, UUID ownerId) {
         return jdbc.update("""
-                UPDATE documents SET status = 'UPLOADED', failure_reason = NULL
+                UPDATE documents SET status = 'UPLOADED', failure_reason = NULL, queued_at = NULL
                 WHERE id = ? AND owner_id = ? AND status = 'FAILED'""", id, ownerId) == 1;
     }
 
-    int requeueProcessing() {
-        return jdbc.update("UPDATE documents SET status = 'UPLOADED' WHERE status = 'PROCESSING'");
+    List<UUID> findUnsent(int limit) {
+        return jdbc.queryForList("""
+                SELECT id FROM documents WHERE status = 'UPLOADED' AND queued_at IS NULL
+                ORDER BY id LIMIT ?""", UUID.class, limit);
     }
 
-    List<UUID> findWaiting(int limit) {
-        return jdbc.queryForList("SELECT id FROM documents WHERE status = 'UPLOADED' ORDER BY id LIMIT ?",
-                UUID.class, limit);
+    void markSent(UUID id) {
+        jdbc.update("UPDATE documents SET queued_at = now() WHERE id = ?", id);
+    }
+
+    int requeueLost(Duration after) {
+        return jdbc.update("""
+                UPDATE documents SET status = 'UPLOADED', queued_at = NULL
+                WHERE (status = 'UPLOADED' AND queued_at < now() - make_interval(secs => ?))
+                   OR (status = 'PROCESSING' AND coalesce(claimed_at, created_at) < now() - make_interval(secs => ?))""",
+                after.toSeconds(), after.toSeconds());
     }
 
     /** id -> filename */

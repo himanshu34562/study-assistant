@@ -9,7 +9,9 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.himanshu34562.study.common.ai.AiException;
@@ -19,7 +21,7 @@ import io.github.himanshu34562.study.documents.DocumentProcessing.Claimed;
 
 /**
  * Turns one uploaded document into searchable chunks: extract, chunk, embed, store. Runs on a
- * worker thread (IngestionQueue).
+ * worker thread (IngestionListener).
  *
  * <p>Not one big transaction on purpose: embedding can take minutes, and an open transaction would
  * hold one of our 5 database connections all that time. Each batch is stored on its own, and a
@@ -29,6 +31,8 @@ import io.github.himanshu34562.study.documents.DocumentProcessing.Claimed;
 class Ingestor {
 
     private static final Logger log = LoggerFactory.getLogger(Ingestor.class);
+
+    private static final String GAVE_UP = "Processing did not finish after several tries.";
 
     private final DocumentProcessing documents;
     private final TextExtractor extractor;
@@ -52,9 +56,21 @@ class Ingestor {
         this.batchSize = properties.embedBatchSize();
     }
 
-    /** Safe to call twice for the same document: only the first call gets to claim it. */
-    void process(UUID documentId) {
-        documents.claim(documentId).ifPresent(this::process);
+    /**
+     * Safe to call twice for the same document: a finished one is not touched, and of two workers
+     * only the newer one can finish it. Returns normally when the document's fate is decided
+     * (READY, FAILED, or nothing to do). Throws when this try should simply be repeated: the
+     * database is unreachable or we are shutting down. That is not the document's fault.
+     */
+    void process(UUID documentId, boolean redelivered) {
+        documents.claim(documentId, redelivered).ifPresentOrElse(this::process,
+                () -> log.info("Document {} needs no processing: done, deleted, or already being processed",
+                        documentId));
+    }
+
+    void giveUp(UUID documentId) {
+        transaction.executeWithoutResult(status -> documents.giveUp(documentId, GAVE_UP)
+                .ifPresent(document -> publishProcessed(document, GAVE_UP)));
     }
 
     private void process(Claimed document) {
@@ -66,11 +82,12 @@ class Ingestor {
                     stages.totalMillis(), stages);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.info("Shutting down: document {} will be processed again at the next start", document.id());
+            throw new IllegalStateException("Interrupted while processing document " + document.id(), e);
         } catch (RuntimeException e) {
-            if (Thread.currentThread().isInterrupted()) {
-                log.info("Shutting down: document {} will be processed again at the next start", document.id());
-                return;  // not the document's fault: leave it PROCESSING, the next start requeues it
+            // Leave it PROCESSING: the message goes back to the queue and the next worker takes over.
+            if (Thread.currentThread().isInterrupted()
+                    || e instanceof DataAccessException || e instanceof TransactionException) {
+                throw e;
             }
             log.warn("Document {} FAILED", document.id(), e);
             finish(document, reasonFor(e));
@@ -115,14 +132,20 @@ class Ingestor {
     // status that was rolled back.
     private void finish(Claimed document, String failureReason) {
         transaction.executeWithoutResult(status -> {
-            if (failureReason == null) {
-                documents.markReady(document.id());
+            boolean stillOurs = failureReason == null
+                    ? documents.markReady(document) : documents.markFailed(document, failureReason);
+            if (stillOurs) {
+                publishProcessed(document, failureReason);
             } else {
-                documents.markFailed(document.id(), failureReason);
+                log.warn("Document {} was taken over by another worker, attempt {} ends here",
+                        document.id(), document.attempt());
             }
-            events.publishEvent(new DocumentProcessed(
-                    document.id(), document.ownerId(), document.filename(), failureReason));
         });
+    }
+
+    private void publishProcessed(Claimed document, String failureReason) {
+        events.publishEvent(new DocumentProcessed(
+                document.id(), document.ownerId(), document.filename(), failureReason));
     }
 
     // Only messages we wrote for users get out; details stay in the log.

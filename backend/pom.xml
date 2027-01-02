@@ -126,6 +126,16 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
+        <!-- RabbitMQ: the queue between upload and processing (Spring AMQP). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-rabbitmq</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-parser-pdf-module</artifactId>
@@ -216,6 +226,7 @@
                     <systemPropertyVariables>
                         <app.embedding.provider>fake</app.embedding.provider>
                         <app.chat.provider>fake</app.chat.provider>
+                        <app.ingestion.retry-delay>1s</app.ingestion.retry-delay>
                         <app.storage.dir>${project.build.directory}/test-uploads</app.storage.dir>
                     </systemPropertyVariables>
                 </configuration>

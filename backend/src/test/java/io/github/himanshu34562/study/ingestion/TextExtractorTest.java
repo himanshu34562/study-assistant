@@ -84,7 +84,7 @@ class TextExtractorTest {
     }
 
     private static TextExtractor extractor(int maxChars, Duration timeout) {
-        return new TextExtractor(new IngestionProperties(1200, 200, maxChars, timeout, 20, 1, 100,
-                Duration.ofSeconds(30)));
+        return new TextExtractor(new IngestionProperties(1200, 200, maxChars, timeout, 20, 1, true, 3,
+                Duration.ofSeconds(10), Duration.ofSeconds(30), Duration.ofHours(1)));
     }
 }

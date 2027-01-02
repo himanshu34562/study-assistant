@@ -17,6 +17,19 @@ spring:
       port: 6379
       connect-timeout: 500ms   # short: a broken Redis must not slow every request down
       timeout: 500ms
+  rabbitmq:                    # the queue between upload and processing
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:study}
+    password: ${RABBITMQ_PASSWORD:study-dev-only}  # dev-only default, same as Compose
+    connection-timeout: 2s
+    publisher-confirm-type: correlated  # RabbitMQ confirms each message it has stored
+    publisher-returns: true    # and tells us if no queue wanted it
+    template:
+      mandatory: true          # needed for publisher-returns
+    listener:
+      simple:
+        prefetch: 1            # one document per worker: more would wait here while others are idle
   mvc:
     problemdetails:
       enabled: true   # Spring MVC errors (404, 405, 400...) use RFC 9457 JSON, not an empty body
@@ -40,9 +53,12 @@ app:
     max-text-chars: 500000  # per document; also bounds how much AI quota one file can use
     extract-timeout: 2m     # a file that takes longer to parse is marked FAILED
     embed-batch-size: 20    # chunks per call to the embedding API
-    workers: 1              # documents processed at once; 1 because the heap is 256 MB
-    queue-capacity: 100     # waiting in memory; the rest wait in the database
-    sweep-interval: 30s     # how often to look for waiting documents that nobody picked up
+    workers: 1              # documents processed at once by this process; 1 because the heap is 256 MB
+    consume: ${INGESTION_CONSUME:true}  # false = this process leaves the queue to other processes
+    max-redeliveries: 3     # so at most 4 tries, then the document is FAILED
+    retry-delay: 10s        # shortest wait before a repeat; RabbitMQ makes it longer each time
+    sweep-interval: 30s     # how often to look for uploads that have no message on the queue
+    lost-after: 2h          # not finished by then -> sent again
   notification:
     heartbeat: 15s          # a comment line on every open SSE stream
   agent:                    # where one request has to stop, whatever the model wants
