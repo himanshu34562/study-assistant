@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -66,7 +67,7 @@ public final class FakeChat implements ChatProvider {
     private static Object value(Map<String, Object> schema, String name) {
         return switch ((String) schema.get("type")) {
             case "object" -> object(schema, " of " + name);
-            case "array" -> java.util.stream.IntStream.rangeClosed(1, (int) schema.getOrDefault("minItems", 1))
+            case "array" -> IntStream.rangeClosed(1, Math.max(1, (int) schema.getOrDefault("minItems", 1)))
                     .mapToObj(i -> value((Map<String, Object>) schema.get("items"), name + " " + i)).toList();
             case "integer" -> schema.getOrDefault("minimum", 1);
             case "boolean" -> true;

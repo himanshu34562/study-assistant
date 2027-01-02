@@ -3,9 +3,7 @@ package io.github.himanshu34562.study.chat;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import io.github.himanshu34562.study.common.ai.ChatProvider;
 import io.github.himanshu34562.study.common.ai.ChatProvider.ChatResult;
@@ -24,18 +22,16 @@ import io.github.himanshu34562.study.ingestion.Passage;
 class ChatService {
 
     static final int PASSAGES = 6;
-    private static final int HISTORY = 6;  // messages sent along, so "explain that again" works
-    private static final int TITLE_LENGTH = 80;
 
     private final ChunkSearch search;
     private final ChatProvider chat;
-    private final ConversationRepository conversations;
+    private final Conversations conversations;
     private final AnswerCache cache;
     private final UserLimit limit;
 
     record Reply(UUID conversationId, Answer answer) {}
 
-    ChatService(ChunkSearch search, ChatProvider chat, ConversationRepository conversations,
+    ChatService(ChunkSearch search, ChatProvider chat, Conversations conversations,
             AnswerCache cache, UserLimit limit) {
         this.search = search;
         this.chat = chat;
@@ -45,10 +41,10 @@ class ChatService {
     }
 
     Reply ask(UUID userId, UUID conversationId, String question) {
-        List<Message> history = conversationId == null ? List.of() : history(userId, conversationId);
+        List<Message> history = conversations.history(userId, conversationId);
         limit.check(userId);
         Answer answer = history.isEmpty() ? cachedAnswer(userId, question) : answer(userId, history, question);
-        return new Reply(conversations.saveExchange(conversationId, userId, title(question), question, answer), answer);
+        return new Reply(conversations.save(userId, conversationId, question, answer), answer);
     }
 
     // Only for the first question of a conversation: later answers also depend on what came before.
@@ -69,7 +65,7 @@ class ChatService {
             return new Answer("You have no documents that are ready yet. Upload a PDF or slides first.", List.of(), null);
         }
         ChatResult result = chat.chat(RagPrompt.build(history, passages, question));
-        Answer answer = RagPrompt.read(result.text(), passages, result.model());
+        Answer answer = Citations.read(result.text(), passages, result.model());
         return result.truncated()
                 ? new Answer(answer.text() + "\n\n(This answer was cut off because it got too long.)",
                         answer.citations(), answer.model())
@@ -81,22 +77,5 @@ class ChatService {
     private static String searchText(List<Message> history, String question) {
         return history.stream().filter(m -> m.role() == Role.USER).reduce((first, second) -> second)
                 .map(previous -> previous.text() + "\n" + question).orElse(question);
-    }
-
-    private List<Message> history(UUID userId, UUID conversationId) {
-        requireOwn(userId, conversationId);
-        return conversations.findMessages(conversationId, HISTORY).stream()
-                .map(m -> new Message(Role.valueOf(m.role()), m.content())).toList();
-    }
-
-    /** 404 for someone else's conversation too, so ids can't be probed. */
-    void requireOwn(UUID userId, UUID conversationId) {
-        if (!conversations.exists(conversationId, userId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such conversation.");
-        }
-    }
-
-    private static String title(String question) {
-        return RagPrompt.shorten(question.strip().replaceAll("\\s+", " "), TITLE_LENGTH);
     }
 }

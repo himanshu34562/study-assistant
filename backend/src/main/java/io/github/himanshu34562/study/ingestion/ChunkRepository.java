@@ -91,6 +91,15 @@ class ChunkRepository {
                 vector, documentIds.toArray(UUID[]::new), model, vector, k);
     }
 
+    /** All chunks of a document, in reading order. */
+    List<Chunk> findAll(UUID documentId) {
+        return jdbc.query("""
+                SELECT chunk_index, page, content, start_offset, end_offset
+                FROM chunks WHERE document_id = ? ORDER BY chunk_index""",
+                (rs, rowNum) -> new Chunk(rs.getInt("chunk_index"), rs.getInt("page"), rs.getString("content"),
+                        rs.getInt("start_offset"), rs.getInt("end_offset")), documentId);
+    }
+
     static float[] fromVectorText(String text) {
         String[] numbers = text.substring(1, text.length() - 1).split(",");
         float[] vector = new float[numbers.length];

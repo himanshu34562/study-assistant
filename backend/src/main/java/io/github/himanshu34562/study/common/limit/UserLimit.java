@@ -19,7 +19,12 @@ public class UserLimit {
 
     /** Call before work that costs an AI call. Throws TooManyRequestsException (429). */
     public void check(UUID userId) {
-        Duration wait = buckets.take("user:" + userId, limit, 1);
+        check(userId, 1);
+    }
+
+    /** cost = about how many questions this is worth. */
+    public void check(UUID userId, int cost) {
+        Duration wait = buckets.take("user:" + userId, limit, cost);
         if (wait.isPositive()) {
             throw new TooManyRequestsException(wait);
         }
