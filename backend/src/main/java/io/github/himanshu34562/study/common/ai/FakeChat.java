@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Offline stand-in, always the same reply for the same input:
  * <ul>
+ * <li>asked for a summary, it gives one with a single point;
  * <li>normally it repeats the last line it was asked and claims source 1;
  * <li>"/tool_name {"json": "arguments"}" as the last line makes it call that tool, if it has it;
  * <li>when a tool call is required, it calls the first tool with made-up arguments that fit its schema.
@@ -32,6 +33,9 @@ public final class FakeChat implements ChatProvider {
         if (use == ToolUse.REQUIRED) {
             ToolSpec tool = tools.getFirst();
             return call(tool.name(), object(tool.parameters(), ""));
+        }
+        if (tools.isEmpty() && last.text().contains("Summarize the sources")) {
+            return new ChatResult("Fake summary\n- point [1]", "fake-chat", false);
         }
         Matcher command = COMMAND.matcher(lastLine(last.text()));
         if (use == ToolUse.AUTO && command.matches()

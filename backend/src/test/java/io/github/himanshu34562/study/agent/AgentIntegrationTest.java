@@ -106,7 +106,7 @@ class AgentIntegrationTest {
 
         JsonNode first = agent("/summarize_document {\"document\": 1}");
 
-        assertThat(first.get("answer").asString()).contains("Summary of net.pdf\nFake answer to");
+        assertThat(first.get("answer").asString()).contains("Summary of net.pdf\nFake summary\n\n- point [1]");
         assertThat(first.at("/citations/0/page").asInt()).isEqualTo(1);
         jdbc.update("UPDATE summaries SET content = 'kept [2] [9]' WHERE document_id = ?", document);
         JsonNode second = agent("/summarize_document {\"document\": 1}");

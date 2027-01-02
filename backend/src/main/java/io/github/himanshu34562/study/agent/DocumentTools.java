@@ -110,7 +110,8 @@ final class DocumentTools {
             });
             run.looked("Summarized " + document.filename());
             run.attach("Summary of " + document.filename() + "\n" + text);
-            return "The student already sees this summary below your answer, so do not repeat it:\n\n" + text;
+            return text + "\n\n(End of the summary. The student already sees all of it below your answer, so do not repeat "
+                    + "or list any of it. One short sentence is enough.)";
         }
     }
 

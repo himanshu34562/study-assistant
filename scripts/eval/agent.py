@@ -3,7 +3,7 @@
 
 Needs the app running with real Gemini. Uses the synthetic notes of run.py, one new user for each
 case, and checks the database state through the API, not the model's words. Writes
-results/agent-eval-<time>.json. Usage:  scripts/eval/agent.py [--url http://localhost:8080]
+results/agent-eval-<time>.json. Usage:  scripts/eval/agent.py [--url http://localhost:8080] [--only text] [--repeat n]
 """
 import argparse, json, pathlib, subprocess, sys, time, uuid
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -52,7 +52,7 @@ def quiz_ok(student, reply, count):
 
 
 # name, messages to send, check(student, last reply, all replies) -> bool
-def cases(notes):
+def cases():
     def add(s, *topics):
         for t in topics:
             s.call("/revision-items", {"topic": t})
@@ -91,10 +91,12 @@ def cases(notes):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("--url", default="http://localhost:8080")
+    args.add_argument("--only", default="", help="only cases whose name contains this")
+    args.add_argument("--repeat", type=int, default=1)
     args = args.parse_args()
     corpus = json.loads((HERE / "corpus.json").read_text())
     rows = []
-    for name, prepare, messages, check in cases(corpus):
+    for name, prepare, messages, check in [c for c in cases() if args.only in c[0] for _ in range(args.repeat)]:
         student = Student(args.url)
         student.upload(corpus["filename"], corpus["pages"])
         if prepare:
