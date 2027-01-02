@@ -214,9 +214,9 @@ free tier, **the AI quota is the real limit**. The load test shows what would co
 
 ## 8. Build, run, test
 
-### Once: RabbitMQ in `compose.yaml` (your step)
+### RabbitMQ in `compose.yaml`
 
-Add this service, and `rabbitmq:` under `volumes:` at the end of the file:
+This service was added, and `rabbitmq:` under `volumes:` at the end of the file:
 
 ```yaml
   rabbitmq:

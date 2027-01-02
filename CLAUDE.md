@@ -226,8 +226,7 @@ decisions D34-D40; difficulties P4-01 to P4-04.
 
 **Phase 5 built**, on `phase-5-queue` (Jan 2, 2027), **not merged, waiting for the person's OK**. 222 backend tests green.
 Full walkthrough: `docs/phases/phase-5-queue.md`; decisions D41-D47; difficulties P5-01 to P5-05.
-- **Waiting for the person:** the `rabbitmq` service in `compose.yaml` (exact block: note, section 8). Without it the app
-  runs, but uploads stay UPLOADED.
+- `rabbitmq` is in `compose.yaml` (added by Claude, the person asked). **Waiting for the person:** start it and try the app.
 - `IngestionRelay` (outbox: `documents.queued_at`) -> queue `documents.ingest` -> `IngestionListener` -> `Ingestor`;
   hopeless messages -> `documents.ingest.dead` -> FAILED. `IngestionQueue` is gone. Needs RabbitMQ 4.3+.
 - Measured: no gain from a second process, so **not split by default** (`INGESTION_CONSUME=false` switches the worker
@@ -236,7 +235,7 @@ Full walkthrough: `docs/phases/phase-5-queue.md`; decisions D41-D47; difficultie
 - Load test: `scripts/load/run.py` (commit first, variants take turns), `scripts/load/failures.py`. Keep the laptop quiet.
 - Maven 3.10 sets `project.build.outputTimestamp` to 1980 (P5-05).
 
-Next: the person's Compose step and the merge, then Phase 6.
+Next: the person's try-out and the merge, then Phase 6.
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands
