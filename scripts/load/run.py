@@ -48,12 +48,7 @@ def build(work, commit):
     return next((folder / "backend/target").glob("study-*.jar"))
 
 
-def start_containers():
-    sh("docker", "run", "-d", "--rm", "--name", PG, "--cpuset-cpus", DB_CPUS, "--memory", "256m",
-       "-e", "POSTGRES_USER=study", "-e", "POSTGRES_PASSWORD=load", "-e", "POSTGRES_DB=study",
-       "-p", "127.0.0.1:25432:5432", "pgvector/pgvector:0.8.7-pg18", "postgres", "-c", "shared_buffers=64MB")
-    sh("docker", "run", "-d", "--rm", "--name", REDIS, "--cpuset-cpus", DB_CPUS,
-       "-p", "127.0.0.1:26379:6379", "redis:7-alpine")
+def start_rabbit():
     sh("docker", "run", "-d", "--rm", "--name", RABBIT, "--cpuset-cpus", DB_CPUS, "--memory", "256m",
        "-e", "RABBITMQ_DEFAULT_USER=study", "-e", "RABBITMQ_DEFAULT_PASS=load",
        "-p", "127.0.0.1:25672:5672", "rabbitmq:4.4.2-alpine")
@@ -63,6 +58,15 @@ def start_containers():
                          capture_output=True).returncode:
         sh("docker", "inspect", RABBIT)  # fails if the container is gone, instead of waiting forever
         time.sleep(1)
+
+
+def start_containers():
+    sh("docker", "run", "-d", "--rm", "--name", PG, "--cpuset-cpus", DB_CPUS, "--memory", "256m",
+       "-e", "POSTGRES_USER=study", "-e", "POSTGRES_PASSWORD=load", "-e", "POSTGRES_DB=study",
+       "-p", "127.0.0.1:25432:5432", "pgvector/pgvector:0.8.7-pg18", "postgres", "-c", "shared_buffers=64MB")
+    sh("docker", "run", "-d", "--rm", "--name", REDIS, "--cpuset-cpus", DB_CPUS,
+       "-p", "127.0.0.1:26379:6379", "redis:7-alpine")
+    start_rabbit()
     while subprocess.run(["docker", "exec", PG, "pg_isready", "-h", "127.0.0.1", "-U", "study"],
                          capture_output=True).returncode:
         time.sleep(0.3)
