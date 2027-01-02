@@ -48,6 +48,7 @@ nav [aria-current] { font-weight: 600; text-decoration: none; color: inherit; }
 .quiz { max-width: 48rem; }
 fieldset { margin: 1rem 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: .25rem; font-weight: 600; }
+fieldset input { margin: 0 .5rem 0 0; }
 fieldset label { display: block; padding: .3rem .5rem; border-radius: 6px; }
 fieldset .right { background: light-dark(#dcf3e3, #1d3b27); }
 fieldset .wrong { background: light-dark(#fbe1e1, #472222); }

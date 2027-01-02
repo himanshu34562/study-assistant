@@ -104,6 +104,7 @@ def main():
         replies = [student.ask(m) for m in messages]
         ok = bool(check(student, replies[-1], replies))
         rows.append({"case": name, "ok": ok, "messages": messages, "seconds": [r["seconds"] for r in replies],
+                     "revision_list_after": student.open_topics(),
                      "steps": [[s["text"] for s in r["steps"]] for r in replies], "answers": [r["answer"] for r in replies]})
         print("ok  " if ok else "FAIL", name, rows[-1]["seconds"], flush=True)
     git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
