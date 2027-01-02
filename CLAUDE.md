@@ -208,9 +208,9 @@ person; CI passed on `bd828ae`. 179 backend + 4 frontend tests green at `b307bbe
 - Frontend: Vite + React in `frontend/`, dev server proxies `/api` to 8080 (`BACKEND_URL` overrides).
 - Evaluation: `scripts/eval/run.py`. Real lecture (34 questions): hit@1 29, hit@3 34, pictures not
   read. The PDF stays out of git. Always name the sample size.
-- `redis` runs in Compose. The person tried the page on Jan 2, 2027: works. `6d8e33d` (docs) is not pushed yet.
+- `redis` runs in Compose. The person tried the page on Jan 2, 2027: works.
 
-**Phase 4 built** on branch `phase-4-agent` (Jan 2, 2027), **not merged, not pushed**: waiting for the person's OK.
+**Phase 4 done** and merged into `main` (Jan 2, 2027; merge commit `a39c864`), approved by the person, **not pushed yet**.
 216 backend + 4 frontend tests green, code of `ae89b66`. Full walkthrough: `docs/phases/phase-4-agent.md`;
 decisions D34-D40; difficulties P4-01 to P4-04.
 - `POST /agent`, `/quizzes`, `/revision-items`, `DELETE /documents/{id}` (the last one is not in DESIGN.md; proposed to
@@ -218,12 +218,12 @@ decisions D34-D40; difficulties P4-01 to P4-04.
 - Six tools; none deletes, and that is on purpose. Tool names and descriptions are prompt text.
 - Gemini: the thought signature of a tool call must go back unchanged (else 400); the two models accept each other's.
 - `FakeChat`: `/tool_name {json}` as the request makes it call that tool.
-- Migrations V7 (revision_items), V8 (quizzes), V9 (summaries): NOT yet applied to the Compose DB.
+- Migrations V7 (revision_items), V8 (quizzes), V9 (summaries): applied to the Compose DB, so **V1-V9 are frozen**.
 - Evaluation: `scripts/eval/agent.py` (`--only`, `--repeat`): 15/15 in the last run. Prompt injection is reduced, not solved:
   tool never called in 26 attempts, text influenced in 1 of the last 12. Repeat those cases after any prompt or model change.
 - Raise `Summarizer.VERSION` with its prompt. Never run `find /` in WSL (P4-04).
 
-Next: merge after approval, then Phase 5 (load test, split ingestion, queue).
+Next: Phase 5 (load test, split ingestion, queue).
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands

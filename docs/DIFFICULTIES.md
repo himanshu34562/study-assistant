@@ -64,7 +64,7 @@ Every problem we hit while building this project, and the ones we expect next.
 - **Root cause:** The jar was from 13:32, before Phase 3. The build step that day did not replace it; why is not recorded (its output was lost), and the same build worked minutes later. The run command made it worse: it used `;` and separate lines, so Java started even without a successful build.
 - **Fix:** Rebuilt the jar and checked that V5, V6 and the chat classes are in it. The documented command now joins every step with `&&`, in the commit that adds this entry.
 - **What I learned:** In a shell, `;` and a new line continue after a failure, `&&` stops. An old jar gives no error, it just lacks the new features.
-- **How to avoid it:** Look at the migration count in the startup log. Possible later: show the commit in `/health`.
+- **How to avoid it:** Look at the migration count in the startup log. Possible later: show the commit in `/health`. On 2027-01-02, after Phase 4, the database was at version 6 instead of 9 and the jar was a day old: the old version had been tried again (how is not recorded). A fresh build fixed it.
 - **Interview-story angle:** I spotted a stale deployment from one log line, the number of migrations.
 
 <a id="p3-04"></a>
