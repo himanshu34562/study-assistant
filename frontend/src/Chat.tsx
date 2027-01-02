@@ -1,18 +1,20 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { splitCitations } from './answer'
-import { ApiError, ask, type Citation, type Conversation, listConversations, loadConversation } from './api'
+import { ApiError, ask, askAgent, type Citation, type Conversation, listConversations, loadConversation, type Step } from './api'
 
 interface Message {
   role: 'USER' | 'ASSISTANT'
   content: string
   citations: Citation[]
+  steps?: Step[]  // only right after an agent reply; not stored
 }
 
-export function Chat({ onLoggedOut }: { onLoggedOut: () => void }) {
+export function Chat({ onLoggedOut, onOpenQuiz }: { onLoggedOut: () => void; onOpenQuiz: (id: string) => void }) {
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [current, setCurrent] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [question, setQuestion] = useState('')
+  const [assistant, setAssistant] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const end = useRef<HTMLDivElement>(null)
@@ -45,13 +47,13 @@ export function Chat({ onLoggedOut }: { onLoggedOut: () => void }) {
     setError('')
     setBusy(true)
     try {
-      const reply = await ask(text, current)
+      const reply = assistant ? await askAgent(text, current) : { ...await ask(text, current), steps: [] }
       setMessages([...before, { role: 'USER', content: text, citations: [] },
-        { role: 'ASSISTANT', content: reply.answer, citations: reply.citations }])
+        { role: 'ASSISTANT', content: reply.answer, citations: reply.citations, steps: reply.steps }])
       setCurrent(reply.conversationId)
       if (current === null) setConversations(await listConversations())
     } catch (e) {
-      setMessages(before)  // the server stored nothing either
+      setMessages(before)  // the server stored no answer either
       setQuestion(text)    // so nobody has to type it again
       fail(e)
     } finally {
@@ -80,27 +82,39 @@ export function Chat({ onLoggedOut }: { onLoggedOut: () => void }) {
         {messages.length === 0 && !busy && <p className="hint">Ask something about your documents.</p>}
         {messages.map((m, i) => m.role === 'USER'
           ? <p key={i} className="user">{m.content}</p>
-          : <AnswerView key={i} message={m} />)}
-        {busy && <p className="hint">Looking through your documents…</p>}
+          : <AnswerView key={i} message={m} onOpenQuiz={onOpenQuiz} />)}
+        {busy && <p className="hint">{assistant ? 'Working on it, this can take half a minute…' : 'Looking through your documents…'}</p>}
         <div ref={end} />
       </div>
       {error && <p className="error" role="alert">{error}</p>}
+      <label className="mode">
+        <input type="checkbox" checked={assistant} disabled={busy} onChange={e => setAssistant(e.target.checked)} />
+        Assistant: can also make quizzes and summaries and change the revision list (slower, uses more AI quota)
+      </label>
       <form onSubmit={send}>
         <textarea aria-label="Question" value={question} maxLength={2000} rows={2}
-          placeholder="Ask a question (Enter to send)"
+          placeholder={assistant ? 'For example: make a quiz about… (Enter to send)' : 'Ask a question (Enter to send)'}
           onChange={e => setQuestion(e.target.value)} onKeyDown={onKeyDown} />
-        <button disabled={busy || !question.trim()}>Ask</button>
+        <button disabled={busy || !question.trim()}>{assistant ? 'Send' : 'Ask'}</button>
       </form>
     </section>
   )
 }
 
 /** An answer whose [1], [2] are buttons that show the source text. React escapes all text. */
-function AnswerView({ message }: { message: Message }) {
+function AnswerView({ message, onOpenQuiz }: { message: Message; onOpenQuiz: (id: string) => void }) {
   const [shown, setShown] = useState<number | null>(null)
   const source = message.citations.find(c => c.number === shown)
   return (
     <div className="assistant">
+      {message.steps && message.steps.length > 0 && (
+        <ul className="steps">
+          {message.steps.map((step, i) => (
+            <li key={i}>✓ {step.text} {step.quizId &&
+              <button className="link" onClick={() => onOpenQuiz(step.quizId!)}>Take the quiz</button>}</li>
+          ))}
+        </ul>
+      )}
       <p>
         {splitCitations(message.content).map((part, i) => {
           const citation = message.citations.find(c => c.number === part)
