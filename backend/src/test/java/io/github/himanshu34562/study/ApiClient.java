@@ -38,6 +38,15 @@ public final class ApiClient {
                 .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 
+    public MvcTestResult patch(String uri, String body) {
+        return mvc.patch().uri(uri).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    public MvcTestResult delete(String uri) {
+        return mvc.delete().uri(uri).header("Authorization", "Bearer " + token).exchange();
+    }
+
     /** Uploads and waits until the document is READY. */
     public UUID uploadReady(String filename, byte[] bytes) {
         UUID id = UUID.fromString(json(mvc.post().uri("/documents").multipart()

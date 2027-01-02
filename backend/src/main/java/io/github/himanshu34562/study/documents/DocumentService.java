@@ -6,11 +6,14 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentInUseException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentNotFailedException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentNotFoundException;
 import io.github.himanshu34562.study.documents.DocumentExceptions.DocumentTooLargeException;
@@ -20,6 +23,8 @@ import io.github.himanshu34562.study.documents.DocumentExceptions.UnsupportedDoc
 /** Upload, fetch and list documents. Every method takes the owner's id from the token. */
 @Service
 class DocumentService {
+
+    private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
 
     /** Longest filename we keep (display only). */
     static final int MAX_FILENAME_LENGTH = 255;
@@ -93,6 +98,22 @@ class DocumentService {
         }
         events.publishEvent(new DocumentUploaded(documentId, ownerId));
         return get(ownerId, documentId);
+    }
+
+    /**
+     * Row first, file second, and no transaction around both: if the file can't be removed, the user
+     * still sees the document gone, and the leftover file is only wasted space. The other way round,
+     * a failure could leave a document whose file is missing.
+     */
+    void delete(UUID ownerId, UUID documentId) {
+        get(ownerId, documentId);  // 404 first, so a stranger learns nothing
+        String storageKey = documents.deleteUnlessProcessing(documentId, ownerId)
+                .orElseThrow(DocumentInUseException::new);
+        try {
+            storage.delete(storageKey);
+        } catch (UncheckedIOException e) {
+            log.warn("Document {} is deleted, but its file is still on disk", documentId, e);
+        }
     }
 
     private DocumentStorage.StagedFile stage(MultipartFile file) {
