@@ -55,7 +55,7 @@ class Api:
             if self.token:
                 request.add_header("Authorization", "Bearer " + self.token)
             try:
-                with urllib.request.urlopen(request, timeout=150) as response:
+                with urllib.request.urlopen(request, timeout=300) as response:
                     return json.load(response)
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 503) or attempt == 7:

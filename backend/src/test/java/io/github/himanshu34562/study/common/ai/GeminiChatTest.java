@@ -146,4 +146,17 @@ class GeminiChatTest {
         assertThat(sent.at("/contents/2/parts/1/functionResponse/response/result").asString()).isEqualTo("full");
         assertThat(sent.at("/toolConfig/functionCallingConfig/mode").asString()).isEqualTo("NONE");
     }
+
+    @Test
+    void anAnswerThatBreaksOffIsTriedAgainButNonsenseIsNot() {
+        server.answer(GeminiServer.BROKEN, "{\"candidates\": [");
+        server.answer(200, reply("ok", "STOP"));
+        assertThat(chat.chat(QUESTION).model()).isEqualTo("main");
+        assertThat(slept).hasSize(1);
+
+        server.answer(200, "not json");
+        server.answer(200, reply("ok", "STOP"));
+        assertThat(chat.chat(QUESTION).model()).isEqualTo("spare");
+        assertThat(slept).hasSize(1);
+    }
 }

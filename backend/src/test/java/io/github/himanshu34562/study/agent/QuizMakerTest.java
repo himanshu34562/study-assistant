@@ -109,4 +109,14 @@ class QuizMakerTest {
         assertThatThrownBy(() -> maker.make(USER, DOC, "tcp", 5)).isInstanceOf(ToolException.class)
                 .hasMessageContaining("no text");
     }
+
+    @Test
+    void noQuizAboutATopicTheSourcesDoNotCover() {
+        modelSends();
+        model.calls(call("save_quiz", Map.of("topicCovered", false, "questions", List.of(question(Map.of())))));
+        assertThatThrownBy(() -> maker.make(USER, DOC, null, 5)).isInstanceOf(ToolException.class);
+        assertThatThrownBy(() -> maker.make(USER, DOC, null, 5)).isInstanceOf(ToolException.class)
+                .hasMessageContaining("do not seem to cover this");
+        verifyNoInteractions(quizzes);
+    }
 }

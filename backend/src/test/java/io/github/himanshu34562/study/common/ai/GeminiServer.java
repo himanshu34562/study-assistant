@@ -18,6 +18,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** A small local server that plays Gemini: records each request and gives the next queued answer. */
 final class GeminiServer {
 
+    /** As the status: 200, but the connection ends in the middle of the body. */
+    static final int BROKEN = -1;
+
     private record Answer(int status, String body) {}
 
     final List<JsonNode> requests = new ArrayList<>();
@@ -32,6 +35,14 @@ final class GeminiServer {
             keysAndPaths.add(exchange.getRequestHeaders().getFirst("x-goog-api-key") + " " + exchange.getRequestURI());
             Answer answer = answers.remove();
             byte[] body = answer.body().getBytes(StandardCharsets.UTF_8);
+            if (answer.status() == BROKEN) {  // promise more bytes than we send, then hang up
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, body.length + 100);
+                exchange.getResponseBody().write(body);
+                exchange.getResponseBody().flush();
+                exchange.close();
+                return;
+            }
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(answer.status(), body.length);
             exchange.getResponseBody().write(body);
