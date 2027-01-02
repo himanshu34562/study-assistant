@@ -57,8 +57,11 @@ def start_containers():
     sh("docker", "run", "-d", "--rm", "--name", RABBIT, "--cpuset-cpus", DB_CPUS, "--memory", "256m",
        "-e", "RABBITMQ_DEFAULT_USER=study", "-e", "RABBITMQ_DEFAULT_PASS=load",
        "-p", "127.0.0.1:25672:5672", "rabbitmq:4.4.2-alpine")
-    while subprocess.run(["docker", "exec", RABBIT, "rabbitmq-diagnostics", "-q", "check_port_connectivity"],
+    # As user rabbitmq: as root, a check that comes before the server has started creates the server's
+    # cookie file with root's permissions, and the server stops (DIFFICULTIES.md, P5-02).
+    while subprocess.run(["docker", "exec", "-u", "rabbitmq", RABBIT, "rabbitmq-diagnostics", "-q", "check_port_connectivity"],
                          capture_output=True).returncode:
+        sh("docker", "inspect", RABBIT)  # fails if the container is gone, instead of waiting forever
         time.sleep(1)
     while subprocess.run(["docker", "exec", PG, "pg_isready", "-h", "127.0.0.1", "-U", "study"],
                          capture_output=True).returncode:
