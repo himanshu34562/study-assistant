@@ -173,7 +173,7 @@ Moved out of `warmup` in Phase 2: `Chunk`, `TextChunker` to `ingestion`; `Embedd
 Decided Dec 25, 2026: Testcontainers came in Phase 0 instead of Phase 1.
 Working habits: see "Current workflow" at the top (Claude builds since Jan 1, 2027). Until then the
 person typed pieces 0 to 1d-1 themselves; docs/GLOSSARY.md covers Phase 0 and Phase 1.
-Phase notes exist for Phases 1 to 4; no Phase 0 note yet (offer one).
+Phase notes exist for Phases 1 to 5; no Phase 0 note yet (offer one).
 
 **Phase 2 done** and merged into `main` (Jan 1, 2027; merge commit `ed1cd7c`). The person approved the
 merge and the push. 150 tests green at `2c5dca9`. Full walkthrough:
@@ -210,7 +210,8 @@ person; CI passed on `bd828ae`. 179 backend + 4 frontend tests green at `b307bbe
   read. The PDF stays out of git. Always name the sample size.
 - `redis` runs in Compose. The person tried the page on Jan 2, 2027: works.
 
-**Phase 4 done** and merged into `main` (Jan 2, 2027; merge commit `a39c864`), approved by the person, **not pushed yet**.
+**Phase 4 done** and merged into `main` (Jan 2, 2027; merge commit `a39c864`), approved and pushed by the
+person; CI passed on `7b31292`.
 216 backend + 4 frontend tests green, code of `ae89b66`. Full walkthrough: `docs/phases/phase-4-agent.md`;
 decisions D34-D40; difficulties P4-01 to P4-04.
 - `POST /agent`, `/quizzes`, `/revision-items`, `DELETE /documents/{id}` (the last one is not in DESIGN.md; proposed to
@@ -223,7 +224,19 @@ decisions D34-D40; difficulties P4-01 to P4-04.
   tool never called in 26 attempts, text influenced in 1 of the last 12. Repeat those cases after any prompt or model change.
 - Raise `Summarizer.VERSION` with its prompt. Never run `find /` in WSL (P4-04).
 
-Next: Phase 5 (load test, split ingestion, queue).
+**Phase 5 built**, on `phase-5-queue` (Jan 2, 2027), **not merged, waiting for the person's OK**. 222 backend tests green.
+Full walkthrough: `docs/phases/phase-5-queue.md`; decisions D41-D47; difficulties P5-01 to P5-05.
+- **Waiting for the person:** the `rabbitmq` service in `compose.yaml` (exact block: note, section 8). Without it the app
+  runs, but uploads stay UPLOADED.
+- `IngestionRelay` (outbox: `documents.queued_at`) -> queue `documents.ingest` -> `IngestionListener` -> `Ingestor`;
+  hopeless messages -> `documents.ingest.dead` -> FAILED. `IngestionQueue` is gone. Needs RabbitMQ 4.3+.
+- Measured: no gain from a second process, so **not split by default** (`INGESTION_CONSUME=false` switches the worker
+  off). Bottleneck: HNSW index updates in Postgres. Don't claim a speed-up.
+- Migration V10 is not applied to the Compose DB yet; frozen as soon as it is.
+- Load test: `scripts/load/run.py` (commit first, variants take turns), `scripts/load/failures.py`. Keep the laptop quiet.
+- Maven 3.10 sets `project.build.outputTimestamp` to 1980 (P5-05).
+
+Next: the person's Compose step and the merge, then Phase 6.
 Claude updates this section and docs/GLOSSARY.md at the end of each piece (the person asked).
 
 ## Commands

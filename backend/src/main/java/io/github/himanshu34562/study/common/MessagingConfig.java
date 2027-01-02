@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration(proxyBeanMethods = false)
 class MessagingConfig {
 
-    /** JSON, readable in RabbitMQ's web page. Without it: Java's own serialization. */
+    /** JSON, readable for people and other languages. Without it: Java's own serialization. */
     @Bean
     JacksonJsonMessageConverter jsonMessages(JsonMapper json) {
         return new JacksonJsonMessageConverter(json);

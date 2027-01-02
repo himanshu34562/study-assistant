@@ -12,6 +12,59 @@ Every problem we hit while building this project, and the ones we expect next.
 
 ---
 
+## Phase 5: load test and queue
+
+<a id="p5-05"></a>
+### P5-05: `/health` said the jar was built in 1980
+- **Phase / Date:** 5 / 2027-01-02
+- **Problem:** `/health` of a real jar showed `'builtAt': '1980-02-01T00:00:00Z'`. All tests were green.
+- **Root cause:** Spring Boot's `build-info` takes the time from `project.build.outputTimestamp`. Maven 3.10 sets that to 1980-02-01 in its built-in base POM, so that the same code always gives the same jar.
+- **Fix:** `<time>${maven.build.timestamp}</time>` in `pom.xml`, and a test that the time is recent, in the commit that adds this entry.
+- **What I learned:** The tests only looked at the commit, not at the time next to it. Looking at real output once found it.
+- **How to avoid it:** Look at the real answer of every new field, and find the cause before writing it down: my first guess (the Spring Boot parent) was wrong.
+- **Interview-story angle:** Reproducible builds freeze timestamps, and I learned that from a health check.
+
+<a id="p5-04"></a>
+### P5-04: A version check that never ended
+- **Phase / Date:** 5 / 2027-01-02
+- **Problem:** `docker run --rm rabbitmq:4-alpine rabbitmq-server --version` printed nothing and didn't come back. It was stopped after more than 6 minutes.
+- **Root cause:** `rabbitmq-server` doesn't treat `--version` as a question. It started a real server.
+- **Fix:** Stopped that container by its id. The version is in the image's variable `RABBITMQ_VERSION` (4.4.2).
+- **What I learned:** Not every program has `--version`, and a server that starts looks like a command that hangs.
+- **How to avoid it:** `docker ps` shows at once what is running. Put `timeout` in front of unknown commands.
+- **Interview-story angle:** None really, just a small lesson.
+
+<a id="p5-03"></a>
+### P5-03: The documented starter doesn't exist in our version
+- **Phase / Date:** 5 / 2027-01-02
+- **Problem:** `'dependencies.dependency.version' for org.springframework.boot:spring-boot-starter-rabbitmq:jar is missing.`
+- **Root cause:** The online documentation shows Spring Boot 4.2, where the starter has that name. In our 4.1.4 it is `spring-boot-starter-amqp`.
+- **Fix:** The right name, looked up in the 4.1.4 version list (`spring-boot-dependencies`). Commit `7f51f33`.
+- **What I learned:** "Version is missing" in Maven often means "this name isn't in the parent's list".
+- **How to avoid it:** Check names in the version list of the release we use, not in the newest documentation.
+- **Interview-story angle:** I check documentation against the version that is really installed.
+
+<a id="p5-02"></a>
+### P5-02: RabbitMQ died from a health check
+- **Phase / Date:** 5 / 2027-01-02
+- **Problem:** In the load test, the RabbitMQ container disappeared and the script waited forever. Its log: `Error when reading /var/lib/rabbitmq/.erlang.cookie: eacces`.
+- **Root cause:** The server and its command line tools share a secret file, the Erlang cookie. Whoever comes first creates it. The check ran at once and as root, so the file belonged to root, and the server (user `rabbitmq`) couldn't read it. Proven by trying both users: as root the server exits, as `rabbitmq` it runs.
+- **Fix:** The check runs as user `rabbitmq`, and the script stops if the container is gone. Commit `9033e65`. The Compose service gets `user: rabbitmq`.
+- **What I learned:** A health check is not a pure observer. It can change what it looks at.
+- **How to avoid it:** Run checks as the same user as the server, and never wait without an end.
+- **Interview-story angle:** My monitoring killed the service; I proved it with a two-line experiment.
+
+<a id="p5-01"></a>
+### P5-01: The first load test measured Java's compiler, not our app
+- **Phase / Date:** 5 / 2027-01-02
+- **Problem:** The app used 95 CPU seconds in a run of less than a minute, although it had little to do.
+- **Root cause:** Java compiles hot code while it runs. `top -H` showed the compiler threads (`C2`, `C1`) as the biggest users: 35 of about 89 CPU seconds. With 10 s of warm-up, the "quiet" part was measured in the middle of that. Apart from this, the laptop itself varies: later, the same code was almost twice as slow in one of three runs.
+- **Fix:** A longer warm-up that also uploads documents (commit `e49f295`), and variants that take turns (`3013140`).
+- **What I learned:** Explain a strange number before using any of the others.
+- **How to avoid it:** Measure the CPU per phase, repeat, take turns, and publish the range and not just the median.
+- **Interview-story angle:** I threw away my first benchmark because one number didn't add up.
+- **Status:** happened (was R16)
+
 ## Phase 4: the agent
 
 <a id="p4-04"></a>
@@ -64,7 +117,7 @@ Every problem we hit while building this project, and the ones we expect next.
 - **Root cause:** The jar was from 13:32, before Phase 3. The build step that day did not replace it; why is not recorded (its output was lost), and the same build worked minutes later. The run command made it worse: it used `;` and separate lines, so Java started even without a successful build.
 - **Fix:** Rebuilt the jar and checked that V5, V6 and the chat classes are in it. The documented command now joins every step with `&&`, in the commit that adds this entry.
 - **What I learned:** In a shell, `;` and a new line continue after a failure, `&&` stops. An old jar gives no error, it just lacks the new features.
-- **How to avoid it:** Look at the migration count in the startup log. Possible later: show the commit in `/health`. On 2027-01-02, after Phase 4, the database was at version 6 instead of 9 and the jar was a day old: the old version had been tried again (how is not recorded). A fresh build fixed it.
+- **How to avoid it:** Look at the migration count in the startup log. Since Phase 5, `/health` shows the commit. On 2027-01-02, after Phase 4, the database was at version 6 instead of 9 and the jar was a day old: the old version had been tried again (how is not recorded). A fresh build fixed it.
 - **Interview-story angle:** I spotted a stale deployment from one log line, the number of migrations.
 
 <a id="p3-04"></a>
@@ -380,7 +433,9 @@ None of these has happened yet. "Plan" is what we intend to do. Phase 2 built th
 (R05), the requeue at startup (R06), heartbeats and replay (R08) and the `embedding_model` filter (R09).
 Phase 3 added our own rate limit and a fallback model (R01), vector reuse (R02), the stream read with
 `fetch` (R07), reconnects in the browser (R08), the evaluation set (R10) and the file-size check before
-an upload (R11). Phase 4 built a limit for the agent's loop (part of the old R12); it has not looped yet. A first run against real Gemini with two small generated PDFs hit none of these problems. A real 429 from
+an upload (R11). Phase 4 built a limit for the agent's loop (part of the old R12); it has not looped yet.
+Phase 5 built idempotent workers (R13), a delivery limit with dead letters (R14) and an outbox (R15), and tested them by
+breaking things on purpose; none has happened by itself yet. A first run against real Gemini with two small generated PDFs hit none of these problems. A real 429 from
 Google has not been seen yet, so the risks stay listed.
 
 | ID | Phase | Risk | Why we expect it | Plan | Status |
@@ -398,7 +453,6 @@ Google has not been seen yet, so the risks stay listed.
 | R13 | 5 | Queue retries process a message twice | Queues deliver at least once, so duplicates are normal | Make ingestion idempotent, with a unique key per document and chunk | predicted |
 | R14 | 5 | A bad message is retried forever | A file that can't be parsed fails every time | Retry limit, then a dead-letter queue that we can inspect | predicted |
 | R15 | 5 | The database commits but the message is never sent | They are two separate systems | Outbox table written in the same transaction | predicted |
-| R16 | 5 | Load-test numbers are misleading | The load generator and the app share one small laptop | Use fakes, record machine and commit, and report limits honestly | predicted |
 | R17 | 5-7 | 3.8 GiB of RAM is too little for many services | Each JVM needs about 400 MB (planning number), plus Postgres, Redis, a queue and VS Code; already felt in [P1-08](#p1-08) | Heap caps, `mem_limit`, Compose profiles, only 2-3 services at a time | predicted |
 | R18 | 6 | Splitting the monolith breaks things that were simple | Method calls become network calls, and a single transaction can no longer cover two services | Split one service at a time, keep the Modulith boundaries, add timeouts, and split only for a measured reason | predicted |
 | R19 | 6 | Shared database or shared JWT secret between services | `documents.owner_id` references `users`, and HS256 lets every verifier also sign | Decide who owns each table, and move to RS256 | predicted |

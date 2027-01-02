@@ -182,6 +182,11 @@
                         <goals>
                             <goal>build-info</goal>
                         </goals>
+                        <configuration>
+                            <!-- The real time. The default is project.build.outputTimestamp, which
+                                 Maven 3.10 sets to 1980, so that equal code gives equal jars. -->
+                            <time>${maven.build.timestamp}</time>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

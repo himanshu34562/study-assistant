@@ -73,3 +73,17 @@ The rejected alternatives are in `docs/phases/phase-3-rag-chat.md`, section 4.
 | D38 | 2027-01-02 | One stored summary per document, attached word for word by our code | Saves quota; the agent can't change it |
 | D39 | 2027-01-02 | If the model fails after a tool has run: 200 with the list of what was done | A 503 would invite a repeat and a second quiz |
 | D40 | 2027-01-02 | `DELETE /documents/{id}` (not in DESIGN.md): row first, then file; 409 while PROCESSING; quotes in old answers stay | A leftover file is harmless, a row without its file is not |
+
+## Phase 5 (load test and queue)
+
+Measurements and rejected alternatives: `docs/phases/phase-5-queue.md`, sections 4 and 7.
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| D41 | 2027-01-02 | RabbitMQ 4.4 (4.3 or newer needed), quorum queues, not Redis Streams | Repeats with a pause, delivery counter and dead letters are built in |
+| D42 | 2027-01-02 | The `documents` table is the outbox (`queued_at`), with publisher confirms | Row and "must be sent" are one commit; no extra table |
+| D43 | 2027-01-02 | The queue repeats only crashes and database trouble, 3 times; file and AI errors are FAILED at once | The AI client already retries; multiplying retries makes an outage worse |
+| D44 | 2027-01-02 | A repeated message may take over a PROCESSING document; `attempt` is the fencing token | Immediate recovery without leases, and the old worker can't finish |
+| D45 | 2027-01-02 | **Ingestion is not split off by default**; it can run as a second process (`INGESTION_CONSUME`) | Measured: 136 against 146 documents/min, reads not calmer, about 300 MB more. About 80% of the time is spent in Postgres (HNSW). `results/load-compare-20270102-110807.json` |
+| D46 | 2027-01-02 | One worker stays the default | Three gave about 30% more documents than one in the same setup, but reads at p95 went from about 100 to about 390 ms |
+| D47 | 2027-01-02 | Notifications go through a fanout exchange to every process | Needed as soon as a second process exists; also allows several web processes |
